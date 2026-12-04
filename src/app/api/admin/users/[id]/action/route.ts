@@ -1,0 +1,269 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import type { UserRole } from '@/types';
+
+type AccountAction = 'suspend' | 'reactivate' | 'delete';
+
+type UserProfile = {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  role: UserRole;
+  account_status: 'active' | 'suspended' | 'deleted';
+  profile_image_path: string | null;
+  student_id_card_path: string | null;
+  national_id_path: string | null;
+  gender: string | null;
+  course: string | null;
+  age: number | null;
+  student_id_number: string | null;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isAccountAction(value: unknown): value is AccountAction {
+  return value === 'suspend' || value === 'reactivate' || value === 'delete';
+}
+
+function jsonError(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Unexpected account action error.';
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id: targetId } = await params;
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError('A valid JSON request body is required.', 400);
+  }
+
+  if (!isRecord(body)) return jsonError('A valid JSON request body is required.', 400);
+  const action = body.action;
+  const reason = body.reason;
+  if (!isAccountAction(action)) {
+    return jsonError('Choose suspend, reactivate, or delete.', 400);
+  }
+  if (typeof reason !== 'string' || reason.trim().length < 10 || reason.trim().length > 1000) {
+    return jsonError('Enter a reason between 10 and 1000 characters.', 400);
+  }
+
+  const sessionClient = await createClient();
+  const { data: { user }, error: authError } = await sessionClient.auth.getUser();
+  if (authError || !user) return jsonError('Please sign in as an administrator.', 401);
+
+  const { data: actor, error: actorError } = await sessionClient
+    .from('users')
+    .select('role, account_status')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (actorError) return jsonError(`Unable to verify administrator access: ${actorError.message}`, 500);
+  if (actor?.role !== 'admin' || actor.account_status !== 'active') {
+    return jsonError('Only active administrators can manage accounts.', 403);
+  }
+  if (targetId === user.id) return jsonError('You cannot suspend or delete your own account.', 400);
+
+  let adminClient;
+  try {
+    adminClient = createAdminClient();
+  } catch (error) {
+    return jsonError(errorMessage(error), 503);
+  }
+
+  const { data: target, error: targetError } = await adminClient
+    .from('users')
+    .select('id, full_name, phone, role, account_status, profile_image_path, student_id_card_path, national_id_path, gender, course, age, student_id_number')
+    .eq('id', targetId)
+    .maybeSingle();
+
+  if (targetError) return jsonError(`Unable to load target account: ${targetError.message}`, 500);
+  if (!target) return jsonError('This account was not found.', 404);
+  const targetProfile = target as UserProfile;
+
+  if (targetProfile.account_status === 'deleted') {
+    return jsonError('This account has already been permanently deleted.', 409);
+  }
+  if (action === 'suspend' && targetProfile.account_status !== 'active') {
+    return jsonError('Only active accounts can be suspended.', 409);
+  }
+  if (action === 'reactivate' && targetProfile.account_status !== 'suspended') {
+    return jsonError('Only suspended accounts can be reactivated.', 409);
+  }
+
+  if (targetProfile.role === 'admin' && action !== 'reactivate') {
+    const { count, error: adminCountError } = await adminClient
+      .from('users')
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'admin')
+      .eq('account_status', 'active');
+
+    if (adminCountError) return jsonError(`Unable to verify administrator count: ${adminCountError.message}`, 500);
+    if ((count ?? 0) <= 1) return jsonError('The last active administrator cannot be suspended or deleted.', 409);
+  }
+
+  const { data: { user: authTarget }, error: authTargetError } =
+    await adminClient.auth.admin.getUserById(targetId);
+  if (authTargetError || !authTarget) {
+    return jsonError(`Unable to verify the target authentication account: ${authTargetError?.message || 'Account not found.'}`, 500);
+  }
+
+  const { data: auditEntry, error: auditInsertError } = await adminClient
+    .from('user_account_audit')
+    .insert({
+      target_user_id: targetProfile.id,
+      target_email: authTarget.email ?? null,
+      target_name: targetProfile.full_name,
+      target_phone: targetProfile.phone,
+      target_role: targetProfile.role,
+      actor_user_id: user.id,
+      action,
+      outcome: 'pending',
+      reason: reason.trim(),
+    })
+    .select('id')
+    .single();
+
+  if (auditInsertError || !auditEntry) {
+    return jsonError(`Unable to record the account action: ${auditInsertError?.message || 'Audit record was not created.'}`, 500);
+  }
+
+  let cleanupWarning: string | null = null;
+  try {
+    if (action === 'suspend') {
+      const { error: banError } = await adminClient.auth.admin.updateUserById(targetId, {
+        ban_duration: '876000h',
+      });
+      if (banError) throw new Error(`Unable to block sign-in: ${banError.message}`);
+
+      const { error: profileError } = await adminClient
+        .from('users')
+        .update({ account_status: 'suspended' })
+        .eq('id', targetId);
+
+      if (profileError) {
+        const { error: rollbackError } = await adminClient.auth.admin.updateUserById(targetId, {
+          ban_duration: 'none',
+        });
+        throw new Error(
+          `Unable to suspend account: ${profileError.message}${rollbackError ? ` Sign-in rollback also failed: ${rollbackError.message}` : ''}`,
+        );
+      }
+    } else if (action === 'reactivate') {
+      const { error: unbanError } = await adminClient.auth.admin.updateUserById(targetId, {
+        ban_duration: 'none',
+      });
+      if (unbanError) throw new Error(`Unable to restore sign-in: ${unbanError.message}`);
+
+      const { error: profileError } = await adminClient
+        .from('users')
+        .update({ account_status: 'active' })
+        .eq('id', targetId);
+
+      if (profileError) {
+        const { error: rollbackError } = await adminClient.auth.admin.updateUserById(targetId, {
+          ban_duration: '876000h',
+        });
+        throw new Error(
+          `Unable to reactivate account: ${profileError.message}${rollbackError ? ` Sign-in rollback also failed: ${rollbackError.message}` : ''}`,
+        );
+      }
+    } else {
+      const { error: profileError } = await adminClient
+        .from('users')
+        .update({
+          account_status: 'deleted',
+          full_name: 'Deleted account',
+          phone: null,
+          gender: null,
+          course: null,
+          age: null,
+          student_id_number: null,
+          profile_image_path: null,
+          student_id_card_path: null,
+          national_id_path: null,
+        })
+        .eq('id', targetId);
+
+      if (profileError) throw new Error(`Unable to archive account profile: ${profileError.message}`);
+
+      const { error: deleteError } = await adminClient.auth.admin.deleteUser(targetId, true);
+      if (deleteError) {
+        const { error: rollbackError } = await adminClient
+          .from('users')
+          .update({
+            account_status: targetProfile.account_status,
+            full_name: targetProfile.full_name,
+            phone: targetProfile.phone,
+            profile_image_path: targetProfile.profile_image_path,
+            student_id_card_path: targetProfile.student_id_card_path,
+            national_id_path: targetProfile.national_id_path,
+            gender: targetProfile.gender,
+            course: targetProfile.course,
+            age: targetProfile.age,
+            student_id_number: targetProfile.student_id_number,
+          })
+          .eq('id', targetId);
+        throw new Error(
+          `Unable to permanently delete authentication account: ${deleteError.message}${rollbackError ? ` Profile restoration also failed: ${rollbackError.message}` : ''}`,
+        );
+      }
+
+      const documentPaths = [
+        targetProfile.profile_image_path,
+        targetProfile.student_id_card_path,
+        targetProfile.national_id_path,
+      ].filter((path): path is string => Boolean(path));
+      if (documentPaths.length) {
+        const { error: documentCleanupError } = await adminClient.storage
+          .from('user-verification-documents')
+          .remove(documentPaths);
+        if (documentCleanupError) {
+          cleanupWarning = `Account was deleted, but private profile files could not be removed: ${documentCleanupError.message}`;
+        }
+      }
+    }
+  } catch (error) {
+    const message = errorMessage(error);
+    const { error: auditUpdateError } = await adminClient
+      .from('user_account_audit')
+      .update({ outcome: 'failed', failure_message: message })
+      .eq('id', auditEntry.id);
+
+    return jsonError(
+      auditUpdateError
+        ? `${message} The audit record could not be updated: ${auditUpdateError.message}`
+        : message,
+      500,
+    );
+  }
+
+  const { error: auditCompleteError } = await adminClient
+    .from('user_account_audit')
+    .update({
+      outcome: 'completed',
+      completed_at: new Date().toISOString(),
+      failure_message: cleanupWarning,
+    })
+    .eq('id', auditEntry.id);
+
+  if (auditCompleteError) {
+    return jsonError(
+      `The account action completed, but its audit record remains pending: ${auditCompleteError.message}`,
+      500,
+    );
+  }
+
+  return NextResponse.json({ success: true, warning: cleanupWarning });
+}
