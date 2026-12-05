@@ -1,103 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Bell,
-  Building2,
-  Check,
-  MapPin,
-  ShieldCheck,
-  Zap,
-} from '@/components/MaterialIcons';
-import HostelCard from '@/components/HostelCard';
-import SearchFilters from '@/components/SearchFilters';
-import EmptyState from '@/components/EmptyState';
-import { Suspense } from 'react';
-import LoadingSpinner from '@/components/LoadingSpinner';
-import HostelMapLoader from '@/components/HostelMapLoader';
-import type { Hostel } from '@/types';
-import { HOSTEL_SEARCH_AREAS } from '@/lib/hostel-search-areas';
+import Image from 'next/image';
+import { ArrowRight, Bell, MapPin, ShieldCheck, Zap } from '@/components/MaterialIcons';
 
-type HomeProps = {
-  searchParams: Promise<Record<string, string>>;
-};
-
-async function HostelsGrid({ searchParams }: HomeProps) {
-  const params = await searchParams;
-  const supabase = await createClient();
-
-  let query = supabase.from('hostels').select('*').eq('status', 'approved');
-
-  if (params.q) query = query.ilike('name', `%${params.q}%`);
-  const searchArea = HOSTEL_SEARCH_AREAS.find((area) => area.value === params.area);
-  if (searchArea) query = query.ilike('address', `%${searchArea.pattern}%`);
-  if (params.gender) query = query.eq('gender_restriction', params.gender);
-  if (params.max) query = query.lte('price_min', parseInt(params.max));
-  if (params.vacancy === 'available') query = query.eq('vacancy_status', 'available');
-
-  const { data: hostels } = await query.order('created_at', { ascending: false });
-
-  if (!hostels || hostels.length === 0) {
-    return (
-      <EmptyState
-        icon={Building2}
-        title="No hostels found"
-        description="Try adjusting your filters or check back soon as we add more verified listings."
-      />
-    );
-  }
-
-  return (
-    <>
-      <HostelMapLoader hostels={hostels as Hostel[]} />
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm font-semibold text-slate-800">
-          {hostels.length} {hostels.length === 1 ? 'hostel' : 'hostels'}
-        </p>
-        <p className="text-xs text-slate-500">Sort: Recently added</p>
-      </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      {hostels.map((hostel) => (
-        <HostelCard key={hostel.id} hostel={hostel} />
-      ))}
-      </div>
-    </>
-  );
-}
-
-function HostelDirectory({ searchParams }: HomeProps) {
-  return (
-    <section className="mx-auto min-h-[55vh] max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
-      <div className="mb-6">
-        <p className="mb-1 text-[11px] font-medium text-slate-500">
-          Home / Browse hostels
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Find a space that feels like you.
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Explore verified student accommodation around Kibabii University.
-        </p>
-      </div>
-      <Suspense fallback={<LoadingSpinner text="Loading filters..." />}>
-        <SearchFilters />
-      </Suspense>
-      <Suspense fallback={<LoadingSpinner text="Loading hostels..." />}>
-        <HostelsGrid searchParams={searchParams} />
-      </Suspense>
-    </section>
-  );
-}
-
-export default async function Home({ searchParams }: HomeProps) {
-  const params = await searchParams;
-  const isBrowsing =
-    params.browse === '1' || Boolean(params.q || params.gender || params.max);
-
-  if (isBrowsing) {
-    return <HostelDirectory searchParams={searchParams} />;
-  }
-
+export default async function Home() {
   const supabase = await createClient();
   const { data: alerts } = await supabase
     .from('alerts')
@@ -130,8 +36,18 @@ export default async function Home({ searchParams }: HomeProps) {
           </Link>
         </div>
       )}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-24">
-        <div>
+      <section className="relative isolate overflow-hidden">
+        <Image
+          src="/1.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-20 object-cover object-center"
+        />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-white/95 via-white/70 to-transparent" />
+        <div className="mx-auto flex min-h-[420px] max-w-6xl items-center px-5 py-14 sm:px-8 sm:py-20 lg:min-h-[500px] lg:py-24">
+        <div className="max-w-3xl">
           <div className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-blue-600">
             <ShieldCheck size={15} />
             For the Kibabii community
@@ -143,85 +59,11 @@ export default async function Home({ searchParams }: HomeProps) {
             Verified accommodations, real-time vacancy updates, and campus
             security alerts. All in one place for Comrades.
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/?browse=1"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              Browse Hostels <ArrowRight size={16} />
-            </Link>
-            <Link
-              href="/list-hostel"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-blue-200 hover:bg-blue-50"
-            >
-              List Your Hostel
-            </Link>
-          </div>
           <p className="mt-5 flex items-center gap-2 text-xs text-slate-500">
             <ShieldCheck size={14} className="text-emerald-600" />
             Verified listings. A more confident move.
           </p>
         </div>
-
-        <div className="relative mx-auto w-full max-w-[500px]">
-          <div className="mb-2 flex justify-between px-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-            <span>Your next chapter starts here</span>
-            <span>Product preview</span>
-          </div>
-          <article className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-[0_18px_55px_rgba(29,78,129,0.12)]">
-            <div className="flex min-h-32 items-center gap-5 bg-blue-50 px-6 py-5 sm:px-8">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-blue-500 shadow-sm">
-                <Building2 size={37} />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold leading-6 text-slate-900">
-                  Space to study.
-                  <br />
-                  Room to belong.
-                </h2>
-                <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.12em] text-blue-600">
-                  Student living, simplified
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 sm:p-6">
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
-                  <Check size={11} /> Admin verified
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
-                  <Check size={11} /> Vacancies available
-                </span>
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-slate-900">
-                Comrades Residence
-              </h3>
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
-                <MapPin size={13} className="shrink-0 text-blue-500" />
-                Near Kibabii University · Sang&apos;alo
-              </p>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
-                <span>Self-contained</span>
-                <span>Water included</span>
-                <span>Secure compound</span>
-              </div>
-              <div className="mt-4 flex items-end justify-between gap-4 border-t border-slate-100 pt-4">
-                <div>
-                  <p className="text-xl font-bold text-slate-900">KSh 6,500</p>
-                  <p className="mt-0.5 text-[10px] text-slate-500">
-                    per month · example price
-                  </p>
-                </div>
-                <Link
-                  href="/?browse=1"
-                  className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
-                >
-                  View hostels <ArrowRight size={13} />
-                </Link>
-              </div>
-            </div>
-          </article>
         </div>
       </section>
 
@@ -292,7 +134,7 @@ export default async function Home({ searchParams }: HomeProps) {
             </p>
           </div>
           <Link
-            href="/?browse=1"
+            href="/browse-hostels"
             className="inline-flex shrink-0 items-center gap-2 rounded-md bg-blue-600 px-5 py-3 text-xs font-semibold text-white transition hover:bg-blue-700"
           >
             Browse Hostels <ArrowRight size={14} />

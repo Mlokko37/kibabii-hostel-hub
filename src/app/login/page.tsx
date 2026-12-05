@@ -111,7 +111,7 @@ export default function LoginPage() {
           <li className="flex gap-2.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-blue-600" /><span><strong>Compare clearly</strong><br />See prices, vacancies and house rules.</span></li>
           <li className="flex gap-2.5"><CheckCircle2 size={14} className="mt-0.5 shrink-0 text-blue-600" /><span><strong>Stay informed</strong><br />Keep up with campus safety updates.</span></li>
         </ul>
-        <Link href="/?browse=1" className="mt-5 inline-block text-[9px] font-semibold text-blue-700 hover:text-blue-800">
+        <Link href="/browse-hostels" className="mt-5 inline-block text-[9px] font-semibold text-blue-700 hover:text-blue-800">
           Find your next home →
         </Link>
       </aside>

@@ -105,7 +105,7 @@ export default function StudentWellbeingPage() {
             <p className="mt-2 text-xs leading-5 text-slate-600">
               Compare hostel facilities and review the latest condition checks where available. Contact the caretaker to confirm details before making a decision.
             </p>
-            <Link href="/?browse=1" className="mt-4 inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
+            <Link href="/browse-hostels" className="mt-4 inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
               Browse hostels <ArrowRight size={14} />
             </Link>
           </section>

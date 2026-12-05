@@ -19,11 +19,9 @@ export default function Footer() {
         <div>
           <h4 className="mb-3 text-[11px] font-semibold text-white">Quick Links</h4>
           <ul className="space-y-2 text-xs text-slate-400">
-            <li><Link href="/?browse=1" className="transition hover:text-white">Browse</Link></li>
-            <li><Link href="/wellbeing" className="transition hover:text-white">Student wellbeing</Link></li>
-            <li><Link href="/report" className="transition hover:text-white">Report</Link></li>
-            <li><Link href="/alerts" className="transition hover:text-white">Security alerts</Link></li>
-            <li><Link href="/privacy" className="transition hover:text-white">Privacy notice</Link></li>
+            <li><Link href="/alerts" className="transition hover:text-white">Security Alerts</Link></li>
+            <li><Link href="/privacy" className="transition hover:text-white">Privacy Notice</Link></li>
+            <li><Link href="/wellbeing" className="transition hover:text-white">Student Well-being</Link></li>
           </ul>
         </div>
         <div>

@@ -5,13 +5,49 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import Link from 'next/link';
 import { isHostelInfoStale } from '@/lib/hostels';
 import { HOSTEL_TENANT_TYPE_LABELS } from '@/lib/hostels';
+import { getPublicFeaturedHostels } from '@/lib/featured-hostels';
 
 export default async function HostelDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError && authError.name !== 'AuthSessionMissingError') {
+    throw new Error(`Unable to verify the current user: ${authError.message}`);
+  }
 
-  const { data: hostel } = await supabase.from('hostels').select('*').eq('id', id).single();
-  if (!hostel) notFound();
+  const { data: hostel, error: hostelError } = await supabase
+    .from('hostels')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (hostelError) {
+    throw new Error(`Unable to load hostel details: ${hostelError.message}`);
+  }
+  if (!hostel || hostel.status !== 'approved') notFound();
+
+  if (!user) {
+    const featuredHostels = await getPublicFeaturedHostels(supabase);
+    if (!featuredHostels.some((featuredHostel) => featuredHostel.id === hostel.id)) {
+      return (
+        <section className="mx-auto max-w-xl px-5 py-16 text-center sm:px-8">
+          <div className="rounded-xl border border-slate-200 bg-white p-7 shadow-sm">
+            <h1 className="text-xl font-bold text-slate-900">Create an account to view more hostels</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              The top 10 available hostels are open to everyone. Create an account or log in to view this listing and contact its caretaker.
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Link href="/register" className="rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                Create an account
+              </Link>
+              <Link href="/login" className="rounded-md border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Log in
+              </Link>
+            </div>
+          </div>
+        </section>
+      );
+    }
+  }
 
   const { data: alerts } = await supabase
     .from('alerts')
@@ -23,7 +59,7 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
   return (
     <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8">
       <p className="mb-4 text-[11px] text-slate-500">
-        <Link href="/?browse=1" className="hover:text-blue-700">Browse hostels</Link>
+        <Link href="/browse-hostels" className="hover:text-blue-700">Browse hostels</Link>
         <span className="mx-2">/</span>{hostel.name}
       </p>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -116,7 +152,7 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
             <p className="mt-1 text-[10px] leading-4 text-slate-500">Ask questions, confirm availability and arrange a viewing.</p>
             {hostel.caretaker_name && <p className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-800"><User size={14} className="text-blue-600" /> {hostel.caretaker_name}</p>}
             {hostel.caretaker_phone && <a href={`tel:${hostel.caretaker_phone}`} className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"><Phone size={14} /> Call caretaker</a>}
-            <Link href="/?browse=1" className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"><ArrowLeft size={13} /> Browse other hostels</Link>
+            <Link href="/browse-hostels" className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"><ArrowLeft size={13} /> Browse other hostels</Link>
           </aside>
         </div>
       </div>

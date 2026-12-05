@@ -24,6 +24,11 @@ export default function HostelCard({ hostel }: { hostel: Hostel }) {
       </div>
       <div className="p-4">
         <div className="flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-semibold text-amber-800">
+            {hostel.admin_rating === null
+              ? 'Awaiting admin rating'
+              : `Admin rating ${hostel.admin_rating.toFixed(1)} / 5`}
+          </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-700">
             <Check size={10} /> {hostel.gender_restriction === 'mixed' ? 'All genders' : `${hostel.gender_restriction} only`}
           </span>

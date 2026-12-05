@@ -31,12 +31,12 @@ export default async function DashboardPage() {
 
   const cards: Record<string, { title: string; desc: string; href: string; icon: typeof Building2; color: string }[]> = {
     student: [
-      { title: 'Browse Hostels', desc: 'Find verified hostels near you.', href: '/', icon: Building2, color: 'blue' },
+      { title: 'Browse Hostels', desc: 'Find verified hostels near you.', href: '/browse-hostels', icon: Building2, color: 'blue' },
       { title: 'Student Wellbeing', desc: 'Explore general health and support resources.', href: '/wellbeing', icon: HeartPulse, color: 'green' },
       { title: 'Submit a Report', desc: 'Report security or facility issues.', href: '/report', icon: ShieldAlert, color: 'red' },
     ],
     tenant: [
-      { title: 'Browse Hostels', desc: 'Find verified hostels that welcome tenants.', href: '/', icon: Building2, color: 'blue' },
+      { title: 'Browse Hostels', desc: 'Find verified hostels that welcome tenants.', href: '/browse-hostels', icon: Building2, color: 'blue' },
       { title: 'Student Wellbeing', desc: 'Explore general health and support resources.', href: '/wellbeing', icon: HeartPulse, color: 'green' },
       { title: 'Submit a Report', desc: 'Report security or facility issues.', href: '/report', icon: ShieldAlert, color: 'red' },
     ],

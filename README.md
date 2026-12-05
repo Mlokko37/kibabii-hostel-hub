@@ -48,7 +48,8 @@ do not have a map marker.
    `20261204100000_user_verification_and_hostel_tenant_types.sql` and
    `20261204150000_system_health_monitoring.sql`,
    `20261204170000_hostel_inspections.sql`, and
-   `20261204190000_unique_registration_identity.sql`, before deploying this version.
+   `20261204190000_unique_registration_identity.sql`, and
+   `20261205100000_add_admin_hostel_ratings.sql`, before deploying this version.
 5. After the role-protection migration is applied, bootstrap the first
    administrator by promoting a trusted account in the Supabase SQL editor.
    The migration intentionally downgrades privileged roles on new account
@@ -93,6 +94,9 @@ security boundary.
   names, phone numbers, and student registration numbers. Supabase Auth enforces
   unique email addresses. The migration stops with an explanation if existing
   user records already conflict; resolve those profiles, then rerun it.
+- `20261205100000_add_admin_hostel_ratings.sql` adds five admin-scored hostel
+  criteria and their equal-weight average, used to rank the public top 10
+  available hostels.
 
 ## Privacy and deployment
 

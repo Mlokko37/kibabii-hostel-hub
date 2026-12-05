@@ -4,6 +4,7 @@ import HostelApprovalActions from './HostelApprovalActions';
 import { Building2 } from '@/components/MaterialIcons';
 import EmptyState from '@/components/EmptyState';
 import { formatCurrency } from '@/lib/utils';
+import HostelRatingForm from './HostelRatingForm';
 
 export default async function ApproveHostelsPage() {
   const supabase = await createClient();
@@ -14,6 +15,12 @@ export default async function ApproveHostelsPage() {
 
   const { data: hostels } = await supabase
     .from('hostels').select('*').eq('status', 'pending').order('created_at', { ascending: true });
+  const { data: approvedHostels, error } = await supabase
+    .from('hostels').select('*').eq('status', 'approved').order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(`Unable to load approved hostel ratings: ${error.message}`);
+  }
 
   return (
     <div className="max-w-6xl mx-auto p-6 py-10">
@@ -38,6 +45,29 @@ export default async function ApproveHostelsPage() {
           ))}
         </div>
       ) : <EmptyState icon={Building2} title="No pending hostels" description="All listings have been reviewed." />}
+
+      <section className="mt-12">
+        <h2 className="mb-2 text-2xl font-bold">Rate approved hostels</h2>
+        <p className="mb-6 text-sm text-gray-500">
+          Rate safety, facilities, condition, price/value, and listing freshness from 1 to 5.
+          Their equal-weight average determines the public featured-hostel ranking.
+        </p>
+        {approvedHostels && approvedHostels.length > 0 ? (
+          <div className="space-y-4">
+            {approvedHostels.map((hostel) => (
+              <article key={hostel.id} className="rounded-xl border bg-white p-5 shadow-sm">
+                <h3 className="font-bold">{hostel.name}</h3>
+                <p className="mt-1 text-sm text-gray-500">
+                  {hostel.address} · {formatCurrency(hostel.price_min)}–{formatCurrency(hostel.price_max)} / {hostel.price_period}
+                </p>
+                <HostelRatingForm hostel={hostel} />
+              </article>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={Building2} title="No approved hostels" description="Approved listings will be available to rate here." />
+        )}
+      </section>
     </div>
   );
 }

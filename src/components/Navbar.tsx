@@ -30,13 +30,6 @@ export default async function Navbar() {
           Kibabii Hostel Hub
         </Link>
 
-        <div className="order-3 flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600 sm:order-none sm:w-auto sm:gap-x-6">
-          <Link href="/?browse=1" className="transition hover:text-blue-600">Browse Hostels</Link>
-          <Link href="/wellbeing" className="transition hover:text-blue-600">Wellbeing</Link>
-          <Link href="/report" className="inline-flex items-center gap-1.5 whitespace-nowrap text-rose-700 transition hover:text-rose-800"><ShieldAlert size={14} className="text-rose-600" /> Report a Hazard</Link>
-          <Link href="/alerts" className="transition hover:text-blue-600">Security Alerts</Link>
-        </div>
-
         <div className="flex items-center gap-2 text-xs font-semibold">
           {user ? (
             <>

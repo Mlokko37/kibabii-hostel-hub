@@ -42,6 +42,12 @@ export type Hostel = {
   status: 'pending' | 'approved' | 'rejected';
   contact_verified: boolean;
   last_updated: string;
+  admin_safety_rating: number | null;
+  admin_facilities_rating: number | null;
+  admin_condition_rating: number | null;
+  admin_value_rating: number | null;
+  admin_freshness_rating: number | null;
+  admin_rating: number | null;
 };
 
 export type Alert = {

@@ -31,7 +31,7 @@ export default function SearchFilters() {
   const { search, gender, area, maxPrice, vacancy } = filters;
   const [supabase] = useState(() => createClient());
   const applyFilters = () => {
-    const params = new URLSearchParams({ browse: '1' });
+    const params = new URLSearchParams();
     if (search) params.set('q', search);
     if (gender) params.set('gender', gender);
     if (area) params.set('area', area);
@@ -54,12 +54,12 @@ export default function SearchFilters() {
         });
       });
     }
-    router.push(`/?${params.toString()}`);
+    router.push(`/browse-hostels?${params.toString()}`);
   };
 
   const clearFilters = () => {
     setFilters((current) => ({ ...current, search: '', gender: '', area: '', maxPrice: '', vacancy: '' }));
-    router.push('/?browse=1');
+    router.push('/browse-hostels');
   };
 
   const hasFilters = search || gender || area || maxPrice || vacancy;
