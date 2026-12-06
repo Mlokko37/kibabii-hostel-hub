@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { isHostelInfoStale } from '@/lib/hostels';
 import { HOSTEL_TENANT_TYPE_LABELS } from '@/lib/hostels';
 import { getPublicFeaturedHostels } from '@/lib/featured-hostels';
+import InquiryForm from './InquiryForm';
 
 export default async function HostelDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -152,6 +153,7 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
             <p className="mt-1 text-[10px] leading-4 text-slate-500">Ask questions, confirm availability and arrange a viewing.</p>
             {hostel.caretaker_name && <p className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-800"><User size={14} className="text-blue-600" /> {hostel.caretaker_name}</p>}
             {hostel.caretaker_phone && <a href={`tel:${hostel.caretaker_phone}`} className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"><Phone size={14} /> Call caretaker</a>}
+            <InquiryForm hostelId={hostel.id} userEmail={user?.email ?? null} />
             <Link href="/browse-hostels" className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"><ArrowLeft size={13} /> Browse other hostels</Link>
           </aside>
         </div>

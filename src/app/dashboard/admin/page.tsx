@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { Building2, Users, FileText, ShieldAlert, ArrowRight, Activity, Settings2 } from '@/components/MaterialIcons';
+import { Building2, Users, FileText, ShieldAlert, ArrowRight, Activity, Settings2, Inbox } from '@/components/MaterialIcons';
 
 export default async function AdminDashboard() {
   const supabase = await createClient();
@@ -61,6 +61,11 @@ export default async function AdminDashboard() {
           <Settings2 className="mb-3 text-blue-600" size={23} />
           <h2 className="mb-1 flex items-center justify-between text-base font-bold text-slate-900">System settings <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" /></h2>
           <p className="text-sm leading-5 text-slate-600">Configure maintenance, registration availability, log retention, and monitoring.</p>
+        </Link>
+        <Link href="/dashboard/admin/email" className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-md sm:p-6">
+          <Inbox className="mb-3 text-blue-600" size={23} />
+          <h2 className="mb-1 flex items-center justify-between text-base font-bold text-slate-900">Email <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" /></h2>
+          <p className="text-sm leading-5 text-slate-600">Review project email and send announcements to users who opted in.</p>
         </Link>
         <Link href="/dashboard/reports" className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-md sm:p-6">
           <FileText className="mb-3 text-blue-600" size={23} />

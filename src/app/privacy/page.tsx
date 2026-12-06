@@ -8,7 +8,7 @@ export default function PrivacyNoticePage() {
         <ShieldCheck size={15} /> Kibabii Hostel Hub
       </p>
       <h1 className="text-3xl font-bold tracking-tight text-slate-900">Privacy Notice</h1>
-      <p className="mt-2 text-xs text-slate-500">Version 2026-12-04 · For the pilot project</p>
+      <p className="mt-2 text-xs text-slate-500">Version 2026-12-06 · For the pilot project</p>
 
       <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         This is a project privacy notice for the pilot, not legal advice or a claim of
@@ -33,6 +33,11 @@ export default function PrivacyNoticePage() {
             contents or error messages. Hostel condition inspections record
             structured checks for water, sanitation, electrical and fire safety,
             locks, and waste management.
+            If you send a hostel inquiry, your name, email address, and message
+            are sent to that hostel&apos;s caretaker. If you
+            opt in, your email address is used for optional platform announcements.
+            Incoming messages sent to the dedicated project email alias may be
+            imported into a private administrator inbox.
           </p>
         </section>
 
@@ -45,6 +50,12 @@ export default function PrivacyNoticePage() {
             according to the administrator-configured log-retention period.
             Inspection records help administrators and caretakers track visible
             accommodation conditions; they are not official safety certifications.
+            Hostel inquiries are emailed to the listing owner. Optional announcements
+            are sent only to active users who confirmed their email and opted in;
+            this preference can be changed in your profile. Incoming project emails
+            are stored as plain text and visible to active administrators. The
+            integration reads only messages under its configured Gmail label and
+            does not import the rest of the mailbox.
             The wellbeing page is informational and does not collect health details
             or support requests.
             Identity documents are stored privately and are available to the account
@@ -66,7 +77,8 @@ export default function PrivacyNoticePage() {
             available to their accounts.
             Reports are intended for the reporting user and authorized security or
             administrator accounts. Access depends on the platform’s database
-            permissions being correctly configured.
+            permissions being correctly configured. Incoming project email and
+            announcement delivery records are available to active administrators.
           </p>
         </section>
 

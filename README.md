@@ -49,7 +49,8 @@ do not have a map marker.
    `20261204150000_system_health_monitoring.sql`,
    `20261204170000_hostel_inspections.sql`, and
    `20261204190000_unique_registration_identity.sql`, and
-   `20261205100000_add_admin_hostel_ratings.sql`, before deploying this version.
+   `20261205100000_add_admin_hostel_ratings.sql`, and
+   `20261206100000_add_email_messaging.sql`, before deploying this version.
 5. After the role-protection migration is applied, bootstrap the first
    administrator by promoting a trusted account in the Supabase SQL editor.
    The migration intentionally downgrades privileged roles on new account
@@ -97,6 +98,44 @@ security boundary.
 - `20261205100000_add_admin_hostel_ratings.sql` adds five admin-scored hostel
   criteria and their equal-weight average, used to rank the public top 10
   available hostels.
+- `20261206100000_add_email_messaging.sql` creates the administrator-only
+  incoming email inbox, public hostel inquiry rate-limit records, and
+  administrator announcement audit history.
+
+## Gmail setup
+
+The app can send hostel inquiries and opted-in announcements through Gmail SMTP.
+Supabase Auth confirmation and password-reset emails use the same Gmail SMTP
+account, configured separately in the Supabase Dashboard under Authentication
+SMTP settings. Consumer Gmail has daily sending limits and is intended for a
+small pilot, not bulk campaigns.
+
+1. Enable IMAP in the Gmail account and use a Google App Password. Set these
+   server-side environment variables (never commit their values):
+   - `GMAIL_USER=your-gmail-address@gmail.com`
+   - `GMAIL_APP_PASSWORD` (the App Password; not the regular Gmail password)
+   - `GMAIL_INBOUND_ADDRESS=your-gmail-address+hostelhub@gmail.com`
+   - `GMAIL_IMAP_FOLDER=Hostel Hub`
+   - `EMAIL_SYNC_TOKEN` (a long random secret)
+2. In Gmail, create the `Hostel Hub` label and a filter matching messages
+   addressed to your `+hostelhub` alias, with “Apply the label” set to
+   `Hostel Hub`. The app imports only new messages under this label and
+   addressed to the alias; it never reads the whole personal inbox. Message
+   bodies over 1 MB and attachments are not imported.
+3. Configure Supabase Auth custom SMTP with `smtp.gmail.com`, port `465`, SSL,
+   the Gmail address as username/sender, and the same App Password.
+4. On the VPS, configure a scheduler to POST every five minutes to
+   `/api/email/inbound/sync` with `Authorization: Bearer <EMAIL_SYNC_TOKEN>`.
+   Store the token in the scheduler's protected environment, not in source
+   control or a public script.
+5. Apply the email migration, deploy, and open **Dashboard → Admin → Email**.
+   The page contains the private inbound inbox and announcement form. Hostel
+   detail pages let guests inquire about public featured hostels and signed-in
+   users inquire about any approved hostel; messages go to the hostel owner's
+   account email. Announcements go only to active users with confirmed
+   addresses who explicitly opted in; users can change that choice in their
+   profile. Bulk announcements are capped at 400 recipients per rolling day to
+   leave room under consumer Gmail sending limits.
 
 ## Privacy and deployment
 

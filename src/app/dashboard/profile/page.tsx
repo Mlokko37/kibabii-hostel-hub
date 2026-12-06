@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import ProfileForm from './ProfileForm';
+import EmailAnnouncementPreference from './EmailAnnouncementPreference';
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -27,6 +28,9 @@ export default async function ProfilePage() {
         email={user.email || ''}
         profileImageUrl={profileImageUrl}
         userMetadata={user.user_metadata || {}}
+      />
+      <EmailAnnouncementPreference
+        initialValue={user.user_metadata?.email_announcements_opt_in === true}
       />
     </div>
   );

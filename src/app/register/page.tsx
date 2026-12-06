@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle2, ShieldCheck } from '@/components/MaterialIcons'
 import { removeUserDocuments, uploadUserDocument } from '@/lib/supabase/storage'
+import { isValidStudentRegistrationNumber } from '@/lib/student-registration'
 
-const PRIVACY_NOTICE_VERSION = '2026-12-04'
+const PRIVACY_NOTICE_VERSION = '2026-12-06'
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('')
@@ -25,6 +26,7 @@ export default function RegisterPage() {
   const [studentIdCard, setStudentIdCard] = useState<File | null>(null)
   const [nationalId, setNationalId] = useState<File | null>(null)
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false)
+  const [emailAnnouncementsOptIn, setEmailAnnouncementsOptIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -34,13 +36,17 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     const nameParts = [firstName, middleName, surname].map((part) => part.trim().replace(/\s+/g, ' '))
-    const normalizedStudentIdNumber = studentIdNumber.trim().replace(/[^A-Z0-9]/gi, '')
     if (
       nameParts.some((part) => !part) ||
       !phone.trim() ||
-      (role === 'student' && (!course.trim() || !normalizedStudentIdNumber))
+      (role === 'student' && !course.trim())
     ) {
       setError('Complete all required name, phone, and student details before continuing.')
+      return
+    }
+    const formattedStudentIdNumber = studentIdNumber.trim().toUpperCase()
+    if (role === 'student' && !isValidStudentRegistrationNumber(formattedStudentIdNumber)) {
+      setError('Use the format BIT/0045/21: 1–5 capital letters, 4–5 registration digits, and a 2- or 4-digit year, separated by slashes.')
       return
     }
     const fullName = nameParts.join(' ')
@@ -59,9 +65,10 @@ export default function RegisterPage() {
           gender: role === 'student' ? gender : null,
           course: role === 'student' ? course : null,
           age: role === 'student' ? Number(age) : null,
-          student_id_number: role === 'student' ? studentIdNumber.trim() : null,
+          student_id_number: role === 'student' ? formattedStudentIdNumber : null,
           privacy_notice_version: PRIVACY_NOTICE_VERSION,
           privacy_notice_acknowledged_at: new Date().toISOString(),
+          email_announcements_opt_in: emailAnnouncementsOptIn,
         },
       },
     })
@@ -110,7 +117,7 @@ export default function RegisterPage() {
         gender: role === 'student' ? gender : null,
         course: role === 'student' ? course : null,
         age: role === 'student' ? Number(age) : null,
-        student_id_number: role === 'student' ? studentIdNumber : null,
+        student_id_number: role === 'student' ? formattedStudentIdNumber : null,
         profile_image_path: profileImagePath,
         student_id_card_path: studentIdCardPath,
         national_id_path: nationalIdPath,
@@ -235,9 +242,11 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label htmlFor="student-reg-number" className="mb-1 block text-xs font-semibold text-slate-700">Reg number</label>
-                <input id="student-reg-number" required maxLength={80} autoComplete="off"
+                <input id="student-reg-number" required maxLength={16} autoComplete="off" placeholder="BIT/0045/21"
+                  pattern="[A-Z]{1,5}/[0-9]{4,5}/([0-9]{2}|[0-9]{4})"
                   className="block w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
-                  value={studentIdNumber} onChange={(event) => setStudentIdNumber(event.target.value)} />
+                  value={studentIdNumber} onChange={(event) => setStudentIdNumber(event.target.value.toUpperCase())} />
+                <p className="mt-1 text-[10px] text-slate-500">Format: 1–5 capital letters / 4–5 digits / 2- or 4-digit year.</p>
               </div>
               <div>
                 <label htmlFor="student-id-card" className="mb-1 block text-xs font-semibold text-slate-700">Student ID card <span className="text-rose-700">required</span></label>
@@ -292,6 +301,17 @@ export default function RegisterPage() {
             />
             <span>
               I have read the <Link href="/privacy" target="_blank" className="font-semibold text-blue-700 underline">Privacy Notice</Link> and understand how my information is used.
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+            <input
+              type="checkbox"
+              checked={emailAnnouncementsOptIn}
+              onChange={(event) => setEmailAnnouncementsOptIn(event.target.checked)}
+              className="mt-1 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>
+              I agree to receive optional Hostel Hub announcements by email. I can change this preference in my profile.
             </span>
           </label>
           <p className="text-[10px] leading-4 text-slate-500">

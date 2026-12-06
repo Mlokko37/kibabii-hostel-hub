@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import { Profile } from '@/types';
 import { removeUserDocuments, uploadUserDocument } from '@/lib/supabase/storage';
+import { isValidStudentRegistrationNumber } from '@/lib/student-registration';
 
 type ProfileDetails = Profile & {
   gender: string | null;
@@ -50,20 +51,20 @@ export default function ProfileForm({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const normalizedName = form.full_name.trim().replace(/\s+/g, ' ');
-    const normalizedStudentIdNumber = form.student_id_number.trim().replace(/[^A-Z0-9]/gi, '');
+    const formattedStudentIdNumber = form.student_id_number.trim().toUpperCase();
     if (
       normalizedName.split(' ').length < 3 ||
       !form.phone.trim() ||
       (isStudent && (
         !form.gender ||
         !form.course.trim() ||
-        !normalizedStudentIdNumber ||
+        !isValidStudentRegistrationNumber(formattedStudentIdNumber) ||
         !Number.isInteger(Number(form.age)) ||
         Number(form.age) < 1 ||
         Number(form.age) > 120
       ))
     ) {
-      setError('Provide your first name, middle name, surname, phone number, and valid required profile details.');
+      setError('Provide your first name, middle name, surname, phone number, and valid profile details. Student registration numbers must use 1–5 capital letters / 4–5 registration digits / a 2- or 4-digit year, such as BIT/0045/21.');
       return;
     }
     setLoading(true);
@@ -94,7 +95,7 @@ export default function ProfileForm({
         gender: isStudent ? form.gender : null,
         course: isStudent ? form.course.trim() : null,
         age: isStudent ? Number(form.age) : null,
-        student_id_number: isStudent ? form.student_id_number.trim() : null,
+        student_id_number: isStudent ? formattedStudentIdNumber : null,
         profile_image_path: profileImagePath,
         student_id_card_path: studentIdCardPath,
         national_id_path: nationalIdPath,
@@ -200,7 +201,8 @@ export default function ProfileForm({
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Student ID number
-            <input required maxLength={80} autoComplete="off" value={form.student_id_number} onChange={(event) => setForm({ ...form, student_id_number: event.target.value })} className={`${fieldClass} mt-1`} />
+            <input required maxLength={16} autoComplete="off" placeholder="BIT/0045/21" pattern="[A-Z]{1,5}/[0-9]{4,5}/([0-9]{2}|[0-9]{4})" value={form.student_id_number} onChange={(event) => setForm({ ...form, student_id_number: event.target.value.toUpperCase() })} className={`${fieldClass} mt-1`} />
+            <span className="mt-1 block text-xs text-slate-500">Format: 1–5 capital letters / 4–5 digits / 2- or 4-digit year.</span>
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Student ID card {!profile.student_id_card_path && <span className="text-rose-700">required</span>}
