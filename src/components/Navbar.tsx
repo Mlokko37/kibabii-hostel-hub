@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { createClient } from '@/lib/supabase/server';
-import { LogOut, Building2, LayoutDashboard, ShieldAlert, Users, PlusCircle, HeartPulse, Activity } from '@/components/MaterialIcons';
+import { LogOut, Building2, LayoutDashboard, ShieldAlert, Users, PlusCircle, HeartPulse, Activity, UserRound } from '@/components/MaterialIcons';
 import { redirect } from 'next/navigation';
 
 export default async function Navbar() {
@@ -8,9 +9,22 @@ export default async function Navbar() {
   const { data: { user } } = await supabase.auth.getUser();
 
   let profile = null;
+  let profileImageUrl: string | null = null;
   if (user) {
-    const { data } = await supabase.from('users').select('*').eq('id', user.id).single();
+    const { data, error } = await supabase
+      .from('users')
+      .select('role, profile_image_path')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (error) throw new Error(`Unable to load your navigation profile: ${error.message}`);
     profile = data;
+    if (profile?.profile_image_path) {
+      const { data: image, error: imageError } = await supabase.storage
+        .from('user-verification-documents')
+        .createSignedUrl(profile.profile_image_path, 3600);
+      if (imageError) throw new Error(`Unable to load your profile image: ${imageError.message}`);
+      profileImageUrl = image.signedUrl;
+    }
   }
 
   const handleSignOut = async () => {
@@ -34,6 +48,18 @@ export default async function Navbar() {
           {user ? (
             <>
               <Link href="/dashboard" className="hidden items-center gap-1.5 text-slate-600 transition hover:text-blue-600 sm:flex"><LayoutDashboard size={14} /> Dashboard</Link>
+              <Link
+                href="/dashboard/profile"
+                aria-label="My Profile"
+                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-slate-600 transition hover:bg-slate-50 hover:text-blue-600"
+              >
+                <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-slate-500">
+                  {profileImageUrl
+                    ? <Image src={profileImageUrl} alt="" width={28} height={28} unoptimized className="h-full w-full object-cover" />
+                    : <UserRound size={15} />}
+                </span>
+                <span className="hidden sm:inline">My Profile</span>
+              </Link>
 
               {profile?.role === 'caretaker' && (
                 <>

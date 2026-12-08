@@ -1,6 +1,11 @@
 import { createClient } from '@/lib/supabase/client';
 
-export type UserDocumentType = 'profile-image' | 'student-id' | 'national-id';
+export type UserDocumentType =
+  | 'profile-image'
+  | 'student-id'
+  | 'student-id-back'
+  | 'national-id'
+  | 'national-id-back';
 
 const USER_DOCUMENT_BUCKET = 'user-verification-documents';
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

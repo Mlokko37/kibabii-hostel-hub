@@ -8,7 +8,7 @@ import { CheckCircle2, ShieldCheck } from '@/components/MaterialIcons'
 import { removeUserDocuments, uploadUserDocument } from '@/lib/supabase/storage'
 import { isValidStudentRegistrationNumber } from '@/lib/student-registration'
 
-const PRIVACY_NOTICE_VERSION = '2026-12-06'
+const PRIVACY_NOTICE_VERSION = '2026-12-08'
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('')
@@ -23,8 +23,10 @@ export default function RegisterPage() {
   const [age, setAge] = useState('')
   const [studentIdNumber, setStudentIdNumber] = useState('')
   const [profileImage, setProfileImage] = useState<File | null>(null)
-  const [studentIdCard, setStudentIdCard] = useState<File | null>(null)
-  const [nationalId, setNationalId] = useState<File | null>(null)
+  const [studentIdCardFront, setStudentIdCardFront] = useState<File | null>(null)
+  const [studentIdCardBack, setStudentIdCardBack] = useState<File | null>(null)
+  const [nationalIdFront, setNationalIdFront] = useState<File | null>(null)
+  const [nationalIdBack, setNationalIdBack] = useState<File | null>(null)
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false)
   const [emailAnnouncementsOptIn, setEmailAnnouncementsOptIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,6 +49,17 @@ export default function RegisterPage() {
     const formattedStudentIdNumber = studentIdNumber.trim().toUpperCase()
     if (role === 'student' && !isValidStudentRegistrationNumber(formattedStudentIdNumber)) {
       setError('Use the format BIT/0045/21: 1–5 capital letters, 4–5 registration digits, and a 2- or 4-digit year, separated by slashes.')
+      return
+    }
+    if (role === 'student' && (!studentIdCardFront || !studentIdCardBack)) {
+      setError('Upload both the front and back of your student ID card.')
+      return
+    }
+    if (
+      (role !== 'student' || Boolean(nationalIdFront) || Boolean(nationalIdBack)) &&
+      (!nationalIdFront || !nationalIdBack)
+    ) {
+      setError('Upload both the front and back of your national ID.')
       return
     }
     const fullName = nameParts.join(' ')
@@ -104,14 +117,22 @@ export default function RegisterPage() {
         ? await uploadUserDocument(profileImage, data.user.id, 'profile-image')
         : null
       if (profileImagePath) uploadedPaths.push(profileImagePath)
-      const studentIdCardPath = studentIdCard
-        ? await uploadUserDocument(studentIdCard, data.user.id, 'student-id')
+      const studentIdCardPath = studentIdCardFront
+        ? await uploadUserDocument(studentIdCardFront, data.user.id, 'student-id')
         : null
       if (studentIdCardPath) uploadedPaths.push(studentIdCardPath)
-      const nationalIdPath = nationalId
-        ? await uploadUserDocument(nationalId, data.user.id, 'national-id')
+      const studentIdCardBackPath = studentIdCardBack
+        ? await uploadUserDocument(studentIdCardBack, data.user.id, 'student-id-back')
+        : null
+      if (studentIdCardBackPath) uploadedPaths.push(studentIdCardBackPath)
+      const nationalIdPath = nationalIdFront
+        ? await uploadUserDocument(nationalIdFront, data.user.id, 'national-id')
         : null
       if (nationalIdPath) uploadedPaths.push(nationalIdPath)
+      const nationalIdBackPath = nationalIdBack
+        ? await uploadUserDocument(nationalIdBack, data.user.id, 'national-id-back')
+        : null
+      if (nationalIdBackPath) uploadedPaths.push(nationalIdBackPath)
 
       const { error: profileError } = await supabase.from('users').update({
         gender: role === 'student' ? gender : null,
@@ -120,7 +141,9 @@ export default function RegisterPage() {
         student_id_number: role === 'student' ? formattedStudentIdNumber : null,
         profile_image_path: profileImagePath,
         student_id_card_path: studentIdCardPath,
+        student_id_card_back_path: studentIdCardBackPath,
         national_id_path: nationalIdPath,
+        national_id_back_path: nationalIdBackPath,
       }).eq('id', data.user.id)
 
       if (profileError) throw new Error(`Account created, but profile details could not be saved: ${profileError.message}`)
@@ -176,7 +199,13 @@ export default function RegisterPage() {
                 ['caretaker', 'Caretaker'],
               ].map(([value, label]) => (
                 <label key={value} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-[11px] font-semibold transition ${role === value ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:border-blue-200'}`}>
-                  <input type="radio" name="role" value={value} className="sr-only" checked={role === value} onChange={(e) => setRole(e.target.value)} />
+                  <input type="radio" name="role" value={value} className="sr-only" checked={role === value} onChange={(e) => {
+                    setRole(e.target.value)
+                    setStudentIdCardFront(null)
+                    setStudentIdCardBack(null)
+                    setNationalIdFront(null)
+                    setNationalIdBack(null)
+                  }} />
                   {label}
                 </label>
               ))}
@@ -249,28 +278,46 @@ export default function RegisterPage() {
                 <p className="mt-1 text-[10px] text-slate-500">Format: 1–5 capital letters / 4–5 digits / 2- or 4-digit year.</p>
               </div>
               <div>
-                <label htmlFor="student-id-card" className="mb-1 block text-xs font-semibold text-slate-700">Student ID card <span className="text-rose-700">required</span></label>
-                <input id="student-id-card" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
-                  onChange={(event) => setStudentIdCard(event.target.files?.[0] || null)}
+                <p className="mb-1 block text-xs font-semibold text-slate-700">Student ID card <span className="text-rose-700">front and back required</span></p>
+                <label htmlFor="student-id-card-front" className="mb-1 block text-[11px] font-medium text-slate-600">Front</label>
+                <input id="student-id-card-front" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={(event) => setStudentIdCardFront(event.target.files?.[0] || null)}
                   className="block w-full rounded-md border border-slate-200 bg-white p-2 text-xs" />
-                <p className="mt-1 text-[10px] text-slate-500">Upload a clear photo or PDF (up to 10 MB).</p>
+                <label htmlFor="student-id-card-back" className="mb-1 mt-2 block text-[11px] font-medium text-slate-600">Back</label>
+                <input id="student-id-card-back" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={(event) => setStudentIdCardBack(event.target.files?.[0] || null)}
+                  className="block w-full rounded-md border border-slate-200 bg-white p-2 text-xs" />
+                <p className="mt-1 text-[10px] text-slate-500">Upload clear photos or PDFs of both sides (up to 10 MB each).</p>
               </div>
             </section>
           ) : (
             <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-              <label htmlFor="national-id" className="mb-1 block text-xs font-semibold text-slate-700">National ID document <span className="text-rose-700">required</span></label>
-              <input id="national-id" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={(event) => setNationalId(event.target.files?.[0] || null)}
+              <p className="mb-1 block text-xs font-semibold text-slate-700">National ID document <span className="text-rose-700">front and back required</span></p>
+              <label htmlFor="national-id-front" className="mb-1 block text-[11px] font-medium text-slate-600">Front</label>
+              <input id="national-id-front" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(event) => setNationalIdFront(event.target.files?.[0] || null)}
                 className="block w-full rounded-md border border-slate-200 bg-white p-2 text-xs" />
-              <p className="mt-1 text-[10px] leading-4 text-slate-600">Required for non-student accounts. Students may optionally add a national ID in their profile.</p>
+              <label htmlFor="national-id-back" className="mb-1 mt-2 block text-[11px] font-medium text-slate-600">Back</label>
+              <input id="national-id-back" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(event) => setNationalIdBack(event.target.files?.[0] || null)}
+                className="block w-full rounded-md border border-slate-200 bg-white p-2 text-xs" />
+              <p className="mt-1 text-[10px] leading-4 text-slate-600">Required for non-student accounts. Students may optionally add both sides of a national ID in their profile.</p>
             </section>
           )}
           {role === 'student' && (
             <div>
-              <label htmlFor="national-id-optional" className="mb-1 block text-xs font-semibold text-slate-700">National ID document (optional for students)</label>
-              <input id="national-id-optional" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
-                onChange={(event) => setNationalId(event.target.files?.[0] || null)}
+              <p className="mb-1 block text-xs font-semibold text-slate-700">National ID document (optional for students)</p>
+              <label htmlFor="national-id-optional-front" className="mb-1 block text-[11px] font-medium text-slate-600">Front</label>
+              <input id="national-id-optional-front" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                required={Boolean(nationalIdFront || nationalIdBack)}
+                onChange={(event) => setNationalIdFront(event.target.files?.[0] || null)}
                 className="block w-full rounded-md border border-slate-200 bg-white p-2 text-xs" />
+              <label htmlFor="national-id-optional-back" className="mb-1 mt-2 block text-[11px] font-medium text-slate-600">Back</label>
+              <input id="national-id-optional-back" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                required={Boolean(nationalIdFront || nationalIdBack)}
+                onChange={(event) => setNationalIdBack(event.target.files?.[0] || null)}
+                className="block w-full rounded-md border border-slate-200 bg-white p-2 text-xs" />
+              <p className="mt-1 text-[10px] text-slate-500">If you provide a national ID, upload both sides. Each file may be up to 10 MB.</p>
             </div>
           )}
           <div>

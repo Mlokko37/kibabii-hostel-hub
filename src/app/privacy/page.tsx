@@ -8,7 +8,7 @@ export default function PrivacyNoticePage() {
         <ShieldCheck size={15} /> Kibabii Hostel Hub
       </p>
       <h1 className="text-3xl font-bold tracking-tight text-slate-900">Privacy Notice</h1>
-      <p className="mt-2 text-xs text-slate-500">Version 2026-12-06 · For the pilot project</p>
+      <p className="mt-2 text-xs text-slate-500">Version 2026-12-08 · For the pilot project</p>
 
       <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         This is a project privacy notice for the pilot, not legal advice or a claim of
@@ -23,8 +23,9 @@ export default function PrivacyNoticePage() {
           <p className="mt-2">
             When you register, the platform collects your name, email address, phone
             number, and account role. Student accounts also collect age, gender, course,
-            student ID number, and a required student ID card. Students may optionally
-            upload a national ID; non-student accounts must upload one. You may add an
+            student ID number, and the front and back of a required student ID card.
+            Students may optionally upload both sides of a national ID; non-student
+            accounts must upload both sides. You may add an
             optional profile image. Caretaker listings may include hostel addresses,
             prices, facilities, rules, photos, and caretaker contact details. Reports
             may include a description, selected hostel, and an optional photo. For

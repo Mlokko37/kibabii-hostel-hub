@@ -38,13 +38,17 @@ export async function middleware(request: NextRequest) {
   ) {
     const { data: account, error } = await supabase
       .from('users')
-      .select('role, account_status, student_id_number, gender, course, age, student_id_card_path, national_id_path')
+      .select('role, account_status, student_id_number, gender, course, age, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path')
       .eq('id', user.id)
       .maybeSingle()
 
     if (error) {
       if (
-        (error.code === '42703' && error.message.includes('student_id_number')) ||
+        (error.code === '42703' && (
+          error.message.includes('student_id_number') ||
+          error.message.includes('student_id_card_back_path') ||
+          error.message.includes('national_id_back_path')
+        )) ||
         error.code === '42P01'
       ) {
         const url = request.nextUrl.clone()
@@ -70,9 +74,13 @@ export async function middleware(request: NextRequest) {
       !account.gender ||
       !account.course ||
       !account.age ||
-      !account.student_id_card_path
+      !account.student_id_card_path ||
+      !account.student_id_card_back_path
     )
-    const missingNationalId = account && account.role !== 'student' && !account.national_id_path
+    const missingNationalId = account && account.role !== 'student' && (
+      !account.national_id_path ||
+      !account.national_id_back_path
+    )
 
     if (
       account &&

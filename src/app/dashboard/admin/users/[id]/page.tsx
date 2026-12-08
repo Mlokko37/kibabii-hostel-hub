@@ -19,7 +19,9 @@ type UserProfileDetails = {
   course: string | null;
   age: number | null;
   student_id_card_path: string | null;
+  student_id_card_back_path: string | null;
   national_id_path: string | null;
+  national_id_back_path: string | null;
 };
 
 async function signedDocumentUrl(adminClient: ReturnType<typeof createAdminClient>, path: string | null) {
@@ -52,18 +54,27 @@ export default async function AdminUserProfilePage({
   const adminClient = createAdminClient();
   const { data: profile, error: profileError } = await adminClient
     .from('users')
-    .select('id, full_name, phone, role, account_status, created_at, profile_image_path, student_id_number, gender, course, age, student_id_card_path, national_id_path')
+    .select('id, full_name, phone, role, account_status, created_at, profile_image_path, student_id_number, gender, course, age, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path')
     .eq('id', id)
     .maybeSingle();
   if (profileError) throw new Error(`Unable to load user profile: ${profileError.message}`);
   if (!profile || profile.account_status === 'deleted') notFound();
 
   const details = profile as UserProfileDetails;
-  const [{ data: authData, error: authError }, profileImageUrl, studentIdUrl, nationalIdUrl] = await Promise.all([
+  const [
+    { data: authData, error: authError },
+    profileImageUrl,
+    studentIdFrontUrl,
+    studentIdBackUrl,
+    nationalIdFrontUrl,
+    nationalIdBackUrl,
+  ] = await Promise.all([
     adminClient.auth.admin.getUserById(id),
     signedDocumentUrl(adminClient, details.profile_image_path),
     signedDocumentUrl(adminClient, details.student_id_card_path),
+    signedDocumentUrl(adminClient, details.student_id_card_back_path),
     signedDocumentUrl(adminClient, details.national_id_path),
+    signedDocumentUrl(adminClient, details.national_id_back_path),
   ]);
   if (authError) throw new Error(`Unable to load user email: ${authError.message}`);
 
@@ -116,9 +127,11 @@ export default async function AdminUserProfilePage({
         <h2 className="text-lg font-bold text-slate-900">Private verification documents</h2>
         <p className="mt-1 text-xs leading-5 text-slate-500">Links expire after one minute. Documents are available only to administrators and the account owner.</p>
         <div className="mt-4 flex flex-wrap gap-3">
-          {studentIdUrl && <a href={studentIdUrl} target="_blank" rel="noreferrer" className="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">View student ID card</a>}
-          {nationalIdUrl && <a href={nationalIdUrl} target="_blank" rel="noreferrer" className="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">View national ID</a>}
-          {!studentIdUrl && !nationalIdUrl && <p className="text-sm text-slate-500">No identity documents uploaded.</p>}
+          {studentIdFrontUrl && <a href={studentIdFrontUrl} target="_blank" rel="noreferrer" className="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">View student ID front</a>}
+          {studentIdBackUrl && <a href={studentIdBackUrl} target="_blank" rel="noreferrer" className="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">View student ID back</a>}
+          {nationalIdFrontUrl && <a href={nationalIdFrontUrl} target="_blank" rel="noreferrer" className="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">View national ID front</a>}
+          {nationalIdBackUrl && <a href={nationalIdBackUrl} target="_blank" rel="noreferrer" className="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">View national ID back</a>}
+          {!studentIdFrontUrl && !studentIdBackUrl && !nationalIdFrontUrl && !nationalIdBackUrl && <p className="text-sm text-slate-500">No identity documents uploaded.</p>}
         </div>
       </section>
     </div>

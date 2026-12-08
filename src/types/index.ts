@@ -16,7 +16,9 @@ export type Profile = {
   course: string | null;
   age: number | null;
   student_id_card_path: string | null;
+  student_id_card_back_path: string | null;
   national_id_path: string | null;
+  national_id_back_path: string | null;
 };
 
 export type Hostel = {

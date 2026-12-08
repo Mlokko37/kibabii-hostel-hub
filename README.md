@@ -50,7 +50,9 @@ do not have a map marker.
    `20261204170000_hostel_inspections.sql`, and
    `20261204190000_unique_registration_identity.sql`, and
    `20261205100000_add_admin_hostel_ratings.sql`, and
-   `20261206100000_add_email_messaging.sql`, before deploying this version.
+   `20261206100000_add_email_messaging.sql`, and
+   `20261208191300_add_identity_document_back_paths.sql`, before deploying this
+   version.
 5. After the role-protection migration is applied, bootstrap the first
    administrator by promoting a trusted account in the Supabase SQL editor.
    The migration intentionally downgrades privileged roles on new account
@@ -101,6 +103,9 @@ security boundary.
 - `20261206100000_add_email_messaging.sql` creates the administrator-only
   incoming email inbox, public hostel inquiry rate-limit records, and
   administrator announcement audit history.
+- `20261208191300_add_identity_document_back_paths.sql` adds private storage
+  path columns for the back of student and national ID documents. Existing
+  document path columns continue to represent the front.
 
 ## Gmail setup
 
@@ -140,8 +145,9 @@ small pilot, not bulk campaigns.
 ## Privacy and deployment
 
 Registration links to the pilot privacy notice and requires users to
-acknowledge it. Student accounts must provide undergraduate details and a
-student ID card; non-student accounts must provide a national ID document.
+acknowledge it. Student accounts must provide undergraduate details and both
+sides of a student ID card; students may optionally provide both sides of a
+national ID. Non-student accounts must provide both sides of a national ID.
 Identity documents use the private `user-verification-documents` bucket and
 administrators receive short-lived links to review them. The notice still
 requires project-owner review and a real contact address before public launch.

@@ -13,7 +13,9 @@ type UserProfile = {
   account_status: 'active' | 'suspended' | 'deleted';
   profile_image_path: string | null;
   student_id_card_path: string | null;
+  student_id_card_back_path: string | null;
   national_id_path: string | null;
+  national_id_back_path: string | null;
   gender: string | null;
   course: string | null;
   age: number | null;
@@ -84,7 +86,7 @@ export async function POST(
 
   const { data: target, error: targetError } = await adminClient
     .from('users')
-    .select('id, full_name, phone, role, account_status, profile_image_path, student_id_card_path, national_id_path, gender, course, age, student_id_number')
+    .select('id, full_name, phone, role, account_status, profile_image_path, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path, gender, course, age, student_id_number')
     .eq('id', targetId)
     .maybeSingle();
 
@@ -192,7 +194,9 @@ export async function POST(
           student_id_number: null,
           profile_image_path: null,
           student_id_card_path: null,
+          student_id_card_back_path: null,
           national_id_path: null,
+          national_id_back_path: null,
         })
         .eq('id', targetId);
 
@@ -208,7 +212,9 @@ export async function POST(
             phone: targetProfile.phone,
             profile_image_path: targetProfile.profile_image_path,
             student_id_card_path: targetProfile.student_id_card_path,
+            student_id_card_back_path: targetProfile.student_id_card_back_path,
             national_id_path: targetProfile.national_id_path,
+            national_id_back_path: targetProfile.national_id_back_path,
             gender: targetProfile.gender,
             course: targetProfile.course,
             age: targetProfile.age,
@@ -223,7 +229,9 @@ export async function POST(
       const documentPaths = [
         targetProfile.profile_image_path,
         targetProfile.student_id_card_path,
+        targetProfile.student_id_card_back_path,
         targetProfile.national_id_path,
+        targetProfile.national_id_back_path,
       ].filter((path): path is string => Boolean(path));
       if (documentPaths.length) {
         const { error: documentCleanupError } = await adminClient.storage

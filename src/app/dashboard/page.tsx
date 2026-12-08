@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { Building2, ShieldAlert, FileText, Users, ArrowRight, Activity, Settings2, HeartPulse } from '@/components/MaterialIcons';
+import Image from 'next/image';
+import { Building2, ShieldAlert, FileText, Users, ArrowRight, Activity, Settings2, HeartPulse, UserRound } from '@/components/MaterialIcons';
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -27,6 +28,15 @@ export default async function DashboardPage() {
         </div>
       </section>
     );
+  }
+
+  let profileImageUrl: string | null = null;
+  if (profile.profile_image_path) {
+    const { data: image, error: imageError } = await supabase.storage
+      .from('user-verification-documents')
+      .createSignedUrl(profile.profile_image_path, 3600);
+    if (imageError) throw new Error(`Unable to load your dashboard profile image: ${imageError.message}`);
+    profileImageUrl = image.signedUrl;
   }
 
   const cards: Record<string, { title: string; desc: string; href: string; icon: typeof Building2; color: string }[]> = {
@@ -64,10 +74,17 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
     <div className="mb-8 flex flex-col gap-5 rounded-xl border border-blue-100 bg-[#edf6ff] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-      <div>
-        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">Your Kibabii Hostel Hub</p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome, {profile.full_name}</h1>
-        <p className="mt-2 text-sm text-slate-600">You&apos;re signed in as <span className="font-semibold capitalize text-slate-800">{profile.role}</span>.</p>
+      <div className="flex items-center gap-4">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-blue-700 shadow-sm sm:h-20 sm:w-20">
+          {profileImageUrl
+            ? <Image src={profileImageUrl} alt={`${profile.full_name} profile`} width={80} height={80} unoptimized className="h-full w-full object-cover" />
+            : <UserRound size={32} />}
+        </span>
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">Your Kibabii Hostel Hub</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome, {profile.full_name}</h1>
+          <p className="mt-2 text-sm text-slate-600">You&apos;re signed in as <span className="font-semibold capitalize text-slate-800">{profile.role}</span>.</p>
+        </div>
       </div>
       <Link href="/dashboard/profile" className="inline-flex w-fit items-center rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700">
         Edit Profile

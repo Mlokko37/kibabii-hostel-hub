@@ -21,6 +21,13 @@ export default function SetupRequiredPage() {
             .
           </li>
           <li>
+            Run the identity document sides migration{' '}
+            <code className="rounded bg-white px-1 py-0.5 text-xs">
+              supabase/migrations/20261208191300_add_identity_document_back_paths.sql
+            </code>
+            .
+          </li>
+          <li>
             Then run the complete monitoring migration{' '}
             <code className="rounded bg-white px-1 py-0.5 text-xs">
               supabase/migrations/20261204150000_system_health_monitoring.sql
@@ -37,9 +44,9 @@ export default function SetupRequiredPage() {
           <li>Reload this page after the migration succeeds.</li>
         </ol>
         <p className="mt-4 text-xs leading-5 text-slate-600">
-          The migration also creates the private document bucket and its access
-          policies. Applying only the missing column would leave verification
-          uploads unavailable.
+          The profile migration creates the private document bucket and its access
+          policies. Run both profile migrations so the required front and back
+          document paths are available.
         </p>
       </section>
       <p className="mt-5 text-sm text-slate-600">

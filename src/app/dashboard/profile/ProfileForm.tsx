@@ -15,7 +15,9 @@ type ProfileDetails = Profile & {
   student_id_number: string | null;
   profile_image_path: string | null;
   student_id_card_path: string | null;
+  student_id_card_back_path: string | null;
   national_id_path: string | null;
+  national_id_back_path: string | null;
 };
 
 export default function ProfileForm({
@@ -33,8 +35,10 @@ export default function ProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [profileImage, setProfileImage] = useState<File | null>(null);
-  const [studentIdCard, setStudentIdCard] = useState<File | null>(null);
-  const [nationalId, setNationalId] = useState<File | null>(null);
+  const [studentIdCardFront, setStudentIdCardFront] = useState<File | null>(null);
+  const [studentIdCardBack, setStudentIdCardBack] = useState<File | null>(null);
+  const [nationalIdFront, setNationalIdFront] = useState<File | null>(null);
+  const [nationalIdBack, setNationalIdBack] = useState<File | null>(null);
   const [form, setForm] = useState({
     full_name: profile.full_name,
     phone: profile.phone || '',
@@ -46,6 +50,12 @@ export default function ProfileForm({
   const router = useRouter();
   const supabase = createClient();
   const isStudent = profile.role === 'student';
+  const nationalIdRequired = !isStudent || Boolean(
+    profile.national_id_path ||
+    profile.national_id_back_path ||
+    nationalIdFront ||
+    nationalIdBack
+  );
   const fieldClass = 'w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-900';
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -67,6 +77,22 @@ export default function ProfileForm({
       setError('Provide your first name, middle name, surname, phone number, and valid profile details. Student registration numbers must use 1–5 capital letters / 4–5 registration digits / a 2- or 4-digit year, such as BIT/0045/21.');
       return;
     }
+    if (
+      isStudent &&
+      ((!profile.student_id_card_path && !studentIdCardFront) ||
+        (!profile.student_id_card_back_path && !studentIdCardBack))
+    ) {
+      setError('Upload both the front and back of your student ID card.');
+      return;
+    }
+    if (
+      nationalIdRequired &&
+      ((!profile.national_id_path && !nationalIdFront) ||
+        (!profile.national_id_back_path && !nationalIdBack))
+    ) {
+      setError('Upload both the front and back of your national ID.');
+      return;
+    }
     setLoading(true);
     setError(null);
     setNotice(null);
@@ -79,15 +105,25 @@ export default function ProfileForm({
         : profile.profile_image_path;
       if (profileImage && profileImagePath) uploadedPaths.push(profileImagePath);
 
-      const studentIdCardPath = studentIdCard
-        ? await uploadUserDocument(studentIdCard, profile.id, 'student-id')
+      const studentIdCardPath = studentIdCardFront
+        ? await uploadUserDocument(studentIdCardFront, profile.id, 'student-id')
         : profile.student_id_card_path;
-      if (studentIdCard && studentIdCardPath) uploadedPaths.push(studentIdCardPath);
+      if (studentIdCardFront && studentIdCardPath) uploadedPaths.push(studentIdCardPath);
 
-      const nationalIdPath = nationalId
-        ? await uploadUserDocument(nationalId, profile.id, 'national-id')
+      const studentIdCardBackPath = studentIdCardBack
+        ? await uploadUserDocument(studentIdCardBack, profile.id, 'student-id-back')
+        : profile.student_id_card_back_path;
+      if (studentIdCardBack && studentIdCardBackPath) uploadedPaths.push(studentIdCardBackPath);
+
+      const nationalIdPath = nationalIdFront
+        ? await uploadUserDocument(nationalIdFront, profile.id, 'national-id')
         : profile.national_id_path;
-      if (nationalId && nationalIdPath) uploadedPaths.push(nationalIdPath);
+      if (nationalIdFront && nationalIdPath) uploadedPaths.push(nationalIdPath);
+
+      const nationalIdBackPath = nationalIdBack
+        ? await uploadUserDocument(nationalIdBack, profile.id, 'national-id-back')
+        : profile.national_id_back_path;
+      if (nationalIdBack && nationalIdBackPath) uploadedPaths.push(nationalIdBackPath);
 
       const { error: updateError } = await supabase.from('users').update({
         full_name: normalizedName,
@@ -98,7 +134,9 @@ export default function ProfileForm({
         student_id_number: isStudent ? formattedStudentIdNumber : null,
         profile_image_path: profileImagePath,
         student_id_card_path: studentIdCardPath,
+        student_id_card_back_path: studentIdCardBackPath,
         national_id_path: nationalIdPath,
+        national_id_back_path: nationalIdBackPath,
       }).eq('id', profile.id);
 
       if (updateError?.code === '23505') {
@@ -109,8 +147,10 @@ export default function ProfileForm({
 
       const replacedPaths = [
         profileImage && profile.profile_image_path,
-        studentIdCard && profile.student_id_card_path,
-        nationalId && profile.national_id_path,
+        studentIdCardFront && profile.student_id_card_path,
+        studentIdCardBack && profile.student_id_card_back_path,
+        nationalIdFront && profile.national_id_path,
+        nationalIdBack && profile.national_id_back_path,
       ].filter((path): path is string => Boolean(path));
 
       try {
@@ -204,39 +244,96 @@ export default function ProfileForm({
             <input required maxLength={16} autoComplete="off" placeholder="BIT/0045/21" pattern="[A-Z]{1,5}/[0-9]{4,5}/([0-9]{2}|[0-9]{4})" value={form.student_id_number} onChange={(event) => setForm({ ...form, student_id_number: event.target.value.toUpperCase() })} className={`${fieldClass} mt-1`} />
             <span className="mt-1 block text-xs text-slate-500">Format: 1–5 capital letters / 4–5 digits / 2- or 4-digit year.</span>
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Student ID card {!profile.student_id_card_path && <span className="text-rose-700">required</span>}
+          <div className="space-y-2">
+            <p className="block text-sm font-medium text-slate-700">
+              Student ID card <span className="text-rose-700">front and back required</span>
+            </p>
+            <label htmlFor="student-id-card-front" className="block text-xs font-medium text-slate-600">Front</label>
             <input
+              id="student-id-card-front"
               type="file"
               required={!profile.student_id_card_path}
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(event) => setStudentIdCard(event.target.files?.[0] || null)}
+              onChange={(event) => setStudentIdCardFront(event.target.files?.[0] || null)}
               className="mt-1 block w-full text-xs"
             />
-            <span className="mt-1 block text-xs font-normal text-slate-500">
-              {profile.student_id_card_path ? 'A student card is already on file; choose a new file to replace it.' : 'Required to verify student status. JPEG, PNG, WebP, or PDF; up to 10 MB.'}
+            <span className="block text-xs font-normal text-slate-500">
+              {profile.student_id_card_path ? 'Front already on file; select a new file to replace it.' : 'Required. JPEG, PNG, WebP, or PDF; up to 10 MB.'}
             </span>
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            National ID document (optional for students)
-            <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setNationalId(event.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
-          </label>
+            <label htmlFor="student-id-card-back" className="block text-xs font-medium text-slate-600">Back</label>
+            <input
+              id="student-id-card-back"
+              type="file"
+              required={!profile.student_id_card_back_path}
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={(event) => setStudentIdCardBack(event.target.files?.[0] || null)}
+              className="mt-1 block w-full text-xs"
+            />
+            <span className="block text-xs font-normal text-slate-500">
+              {profile.student_id_card_back_path ? 'Back already on file; select a new file to replace it.' : 'Required. JPEG, PNG, WebP, or PDF; up to 10 MB.'}
+            </span>
+          </div>
+          <div className="space-y-2">
+            <p className="block text-sm font-medium text-slate-700">
+              National ID document {isStudent ? '(optional; upload both sides)' : <span className="text-rose-700">front and back required</span>}
+            </p>
+            <label htmlFor="national-id-front" className="block text-xs font-medium text-slate-600">Front</label>
+            <input
+              id="national-id-front"
+              type="file"
+              required={nationalIdRequired && !profile.national_id_path}
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={(event) => setNationalIdFront(event.target.files?.[0] || null)}
+              className="mt-1 block w-full text-xs"
+            />
+            <span className="block text-xs font-normal text-slate-500">
+              {profile.national_id_path ? 'Front already on file; select a new file to replace it.' : 'JPEG, PNG, WebP, or PDF; up to 10 MB.'}
+            </span>
+            <label htmlFor="national-id-back" className="block text-xs font-medium text-slate-600">Back</label>
+            <input
+              id="national-id-back"
+              type="file"
+              required={nationalIdRequired && !profile.national_id_back_path}
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={(event) => setNationalIdBack(event.target.files?.[0] || null)}
+              className="mt-1 block w-full text-xs"
+            />
+            <span className="block text-xs font-normal text-slate-500">
+              {profile.national_id_back_path ? 'Back already on file; select a new file to replace it.' : 'JPEG, PNG, WebP, or PDF; up to 10 MB.'}
+            </span>
+          </div>
         </section>
       ) : (
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <label className="block text-sm font-medium text-slate-700">
-            National ID document {!profile.national_id_path && <span className="text-rose-700">required</span>}
+          <div className="space-y-2">
+            <p className="block text-sm font-medium text-slate-700">
+              National ID document <span className="text-rose-700">front and back required</span>
+            </p>
+            <label htmlFor="national-id-front" className="block text-xs font-medium text-slate-600">Front</label>
             <input
+              id="national-id-front"
               type="file"
-              required={!profile.national_id_path}
+              required={nationalIdRequired && !profile.national_id_path}
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(event) => setNationalId(event.target.files?.[0] || null)}
+              onChange={(event) => setNationalIdFront(event.target.files?.[0] || null)}
               className="mt-1 block w-full text-xs"
             />
-            <span className="mt-1 block text-xs font-normal text-slate-600">
-              Required for non-student accounts. JPEG, PNG, WebP, or PDF; up to 10 MB.
+            <span className="block text-xs font-normal text-slate-600">
+              {profile.national_id_path ? 'Front already on file; select a new file to replace it.' : 'Required. JPEG, PNG, WebP, or PDF; up to 10 MB.'}
             </span>
-          </label>
+            <label htmlFor="national-id-back" className="block text-xs font-medium text-slate-600">Back</label>
+            <input
+              id="national-id-back"
+              type="file"
+              required={nationalIdRequired && !profile.national_id_back_path}
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={(event) => setNationalIdBack(event.target.files?.[0] || null)}
+              className="mt-1 block w-full text-xs"
+            />
+            <span className="block text-xs font-normal text-slate-600">
+              {profile.national_id_back_path ? 'Back already on file; select a new file to replace it.' : 'Required. JPEG, PNG, WebP, or PDF; up to 10 MB.'}
+            </span>
+          </div>
         </section>
       )}
 
