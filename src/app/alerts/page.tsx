@@ -19,7 +19,9 @@ const typeLabels: Record<string, string> = {
 export default async function SecurityAlertsPage() {
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError) throw new Error(`Unable to verify your sign-in status: ${userError.message}`);
+  if (userError && userError.name !== 'AuthSessionMissingError') {
+    throw new Error(`Unable to verify your sign-in status: ${userError.message}`);
+  }
 
   const { data: alerts, error } = await supabase
     .from('alerts')
