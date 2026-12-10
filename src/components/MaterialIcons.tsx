@@ -46,6 +46,7 @@ export const Info = createMaterialIcon('info');
 export const LayoutDashboard = createMaterialIcon('dashboard');
 export const LogOut = createMaterialIcon('logout');
 export const MapPin = createMaterialIcon('location_on');
+export const Menu = createMaterialIcon('menu');
 export const Pencil = createMaterialIcon('edit');
 export const Phone = createMaterialIcon('call');
 export const PlusCircle = createMaterialIcon('add_circle');
