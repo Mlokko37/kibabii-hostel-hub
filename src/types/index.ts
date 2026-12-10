@@ -1,7 +1,7 @@
 export type UserRole = 'student' | 'tenant' | 'caretaker' | 'security' | 'admin';
 export type CaretakerType = 'caretaker' | 'landlord';
 export type TenantType = 'lecturer' | 'other';
-export type AccountStatus = 'active' | 'suspended' | 'deleted';
+export type AccountStatus = 'active' | 'pending_approval' | 'suspended' | 'deleted';
 export type HostelTenantType = 'student' | 'lecturer' | 'other';
 
 export type Profile = {
@@ -12,6 +12,8 @@ export type Profile = {
   caretaker_type: CaretakerType | null;
   tenant_type: TenantType | null;
   account_status: AccountStatus;
+  suspended_until: string | null;
+  registration_review_required: boolean;
   is_verified: boolean;
   created_at: string;
   profile_image_path: string | null;

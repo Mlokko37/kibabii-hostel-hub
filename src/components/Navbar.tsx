@@ -13,7 +13,7 @@ export default async function Navbar() {
   if (user) {
     const { data, error } = await supabase
       .from('users')
-      .select('role, profile_image_path')
+      .select('role, account_status, profile_image_path')
       .eq('id', user.id)
       .maybeSingle();
     if (error) throw new Error(`Unable to load your navigation profile: ${error.message}`);
@@ -61,18 +61,25 @@ export default async function Navbar() {
                 <span className="hidden sm:inline">My Profile</span>
               </Link>
 
+              {profile?.account_status === 'active' && (
+                <Link href="/dashboard/hostel-health" aria-label="Hostel Health" className="flex items-center gap-1.5 text-slate-600 transition hover:text-blue-600">
+                  <HeartPulse size={14} /><span className="hidden sm:inline">Hostel Health</span>
+                </Link>
+              )}
+
               {profile?.role === 'caretaker' && (
                 <>
                   <Link href="/dashboard/hostels" className="hidden items-center gap-1.5 text-slate-600 transition hover:text-blue-600 lg:flex"><PlusCircle size={14} /> My Hostels</Link>
-                  <Link href="/dashboard/hostel-health" className="hidden items-center gap-1.5 text-slate-600 transition hover:text-blue-600 lg:flex"><HeartPulse size={14} /> Hostel Health</Link>
                 </>
               )}
               {profile?.role === 'security' && (
-                <Link href="/dashboard/reports" className="hidden items-center gap-1.5 whitespace-nowrap text-rose-700 transition hover:text-rose-800 lg:flex"><ShieldAlert size={14} className="text-rose-600" /> Reports</Link>
+                <>
+                  <Link href="/dashboard/security/users" className="hidden items-center gap-1.5 whitespace-nowrap text-slate-600 transition hover:text-blue-600 lg:flex"><Users size={14} /> Monitor Users</Link>
+                  <Link href="/dashboard/reports" className="hidden items-center gap-1.5 whitespace-nowrap text-rose-700 transition hover:text-rose-800 lg:flex"><ShieldAlert size={14} className="text-rose-600" /> Reports</Link>
+                </>
               )}
               {profile?.role === 'admin' && (
                 <>
-                  <Link href="/dashboard/hostel-health" className="hidden items-center gap-1.5 text-slate-600 transition hover:text-blue-600 lg:flex"><HeartPulse size={14} /> Hostel Health</Link>
                   <Link href="/dashboard/admin/health" className="hidden items-center gap-1.5 whitespace-nowrap text-slate-600 transition hover:text-blue-600 lg:flex"><Activity size={14} className="text-blue-600" /> System Health</Link>
                   <Link href="/dashboard/admin" className="hidden items-center gap-1.5 text-slate-600 transition hover:text-blue-600 sm:flex"><Users size={14} /> Admin</Link>
                 </>

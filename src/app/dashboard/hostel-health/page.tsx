@@ -50,9 +50,11 @@ export default async function HostelHealthPage() {
     .eq('id', user.id)
     .single();
   if (profileError) throw new Error(`Unable to verify hostel health access: ${profileError.message}`);
-  if (profile.account_status !== 'active' || (profile.role !== 'admin' && profile.role !== 'caretaker')) {
+  if (profile.account_status !== 'active') {
     redirect('/dashboard');
   }
+  const canManageListings = profile.role === 'admin' || profile.role === 'caretaker';
+  const canRecordInspections = canManageListings;
 
   const adminClient = createAdminClient();
   let hostelsQuery = adminClient
@@ -61,6 +63,8 @@ export default async function HostelHealthPage() {
     .order('name', { ascending: true });
   if (profile.role === 'caretaker') {
     hostelsQuery = hostelsQuery.eq('owner_id', user.id);
+  } else if (profile.role !== 'admin') {
+    hostelsQuery = hostelsQuery.eq('status', 'approved');
   }
   const { data: hostels, error: hostelsError } = await hostelsQuery;
   if (hostelsError) throw new Error(`Unable to load hostels for inspection: ${hostelsError.message}`);
@@ -114,9 +118,11 @@ export default async function HostelHealthPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">A healthier place to call home.</h1>
           <p className="mt-2 text-sm text-slate-600">Review essential hostel conditions and keep follow-ups visible.</p>
         </div>
-        <Link href="/dashboard/hostels" className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-blue-200 hover:text-blue-700">
-          Manage hostels <ArrowRight size={14} />
-        </Link>
+        {canManageListings && (
+          <Link href="/dashboard/hostels" className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-blue-200 hover:text-blue-700">
+            Manage hostels <ArrowRight size={14} />
+          </Link>
+        )}
       </header>
 
       {inspectionsMigrationMissing && (
@@ -224,7 +230,9 @@ export default async function HostelHealthPage() {
           {needsAttention.length > 5 && <p className="mt-3 text-[10px] text-slate-500">Showing 5 of {needsAttention.length} hostels requiring follow-up.</p>}
         </section>
 
-        <HostelInspectionForm hostels={hostelRows} />
+        {canRecordInspections
+          ? <HostelInspectionForm hostels={hostelRows} />
+          : <section className="rounded-xl border border-slate-200 bg-white p-5"><h2 className="text-sm font-bold text-slate-900">Inspection checklist</h2><p className="mt-2 text-xs leading-5 text-slate-600">Inspections are recorded by administrators and hostel caretakers. This view is read-only.</p></section>}
       </section>
 
       <p className="mt-5 flex items-start gap-2 text-[10px] leading-4 text-slate-500">

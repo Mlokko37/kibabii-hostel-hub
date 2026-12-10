@@ -112,7 +112,11 @@ export default function RegisterPage() {
     }
 
     if (!data.session) {
-      setNotice('Your account was created. Verify your email, then sign in and complete your required profile details and document uploads.')
+      setNotice(
+        role === 'caretaker' || role === 'security'
+          ? 'Your registration was created. Verify your email; an administrator must approve your account before you can access the system.'
+          : 'Your account was created. Verify your email, then sign in and complete your required profile details and document uploads.',
+      )
       setLoading(false)
       return
     }
@@ -169,7 +173,7 @@ export default function RegisterPage() {
     }
 
     setLoading(false)
-    router.push('/dashboard')
+    router.push(role === 'caretaker' || role === 'security' ? '/account-pending' : '/dashboard')
     router.refresh()
   }
 
@@ -200,11 +204,12 @@ export default function RegisterPage() {
           {error && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
           <fieldset>
             <legend className="mb-1.5 text-xs font-semibold text-slate-700">I am a</legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 ['student', 'Student'],
                 ['tenant', 'Lecturer / other renter'],
                 ['caretaker', 'Caretaker / landlord'],
+                ['security', 'Security personnel'],
               ].map(([value, label]) => (
                 <label key={value} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-[11px] font-semibold transition ${role === value ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:border-blue-200'}`}>
                   <input type="radio" name="role" value={value} className="sr-only" checked={role === value} onChange={(e) => {
@@ -221,7 +226,7 @@ export default function RegisterPage() {
               ))}
             </div>
             <p className="mt-2 text-[10px] leading-4 text-slate-500">
-              Security and administrator access are assigned by an administrator.
+              Caretaker/landlord and security registrations require administrator approval. Administrator access is assigned by an administrator.
             </p>
           </fieldset>
           {role === 'caretaker' && (

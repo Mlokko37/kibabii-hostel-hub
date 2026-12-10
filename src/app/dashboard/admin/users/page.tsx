@@ -18,7 +18,8 @@ type UserAccountAudit = {
   target_phone: string | null;
   target_role: UserRole;
   actor_user_id: string;
-  action: 'suspend' | 'reactivate' | 'delete';
+  action: 'approve' | 'suspend' | 'reactivate' | 'delete';
+  suspension_duration: string | null;
   outcome: 'pending' | 'completed' | 'failed';
   reason: string;
   failure_message: string | null;
@@ -36,7 +37,7 @@ export default async function UsersAdminPage() {
   const adminClient = createAdminClient();
   const [{ data: users, error: usersError }, { data: auditEntries, error: auditError }] = await Promise.all([
     adminClient.from('users')
-      .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, created_at')
+      .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, suspended_until, registration_review_required, created_at')
       .neq('account_status', 'deleted')
       .order('created_at', { ascending: false }),
     adminClient.from('user_account_audit')
@@ -50,7 +51,7 @@ export default async function UsersAdminPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 py-10">
       <h1 className="text-3xl font-bold mb-3 flex items-center gap-2"><Users /> Manage Users</h1>
-      <p className="mb-8 text-sm text-slate-600">Suspend accounts temporarily or permanently delete them. Every action requires a reason and is recorded for administrator review.</p>
+      <p className="mb-8 text-sm text-slate-600">Approve pending registrations, apply timed suspensions, or permanently delete accounts. Every action requires a reason and is recorded for administrator review.</p>
       <div className="bg-white rounded-xl border overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[950px]">
@@ -78,7 +79,19 @@ export default async function UsersAdminPage() {
                     </span>
                   )}
                 </td>
-                <td className="p-4"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${u.account_status === 'suspended' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{u.account_status}</span></td>
+                <td className="p-4">
+                  <span className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                    u.account_status === 'suspended' ? 'bg-amber-100 text-amber-800' :
+                    u.account_status === 'pending_approval' ? 'bg-blue-100 text-blue-800' :
+                    'bg-emerald-100 text-emerald-800'
+                  }`}>{u.account_status.replace('_', ' ')}</span>
+                  {u.account_status === 'suspended' && u.suspended_until && (
+                    <span className="mt-1 block text-xs text-slate-500">Scheduled end: {new Date(u.suspended_until).toLocaleString()}</span>
+                  )}
+                  {u.registration_review_required && (
+                    <span className="mt-1 block text-xs font-semibold text-rose-700">Previously deleted — admin approval required</span>
+                  )}
+                </td>
                 <td className="p-4 text-sm text-gray-500">{formatDate(u.created_at)}</td>
                 <td className="p-4">
                   <Link href={`/dashboard/admin/users/${u.id}`} className="inline-flex items-center gap-1 rounded border border-blue-200 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
@@ -118,6 +131,7 @@ export default async function UsersAdminPage() {
                   </td>
                   <td className="p-4 text-sm">
                     <span className="block font-semibold capitalize">{entry.action}</span>
+                    {entry.suspension_duration && <span className="block text-xs text-slate-500">Duration: {entry.suspension_duration}</span>}
                     <span className={`text-xs font-semibold ${entry.outcome === 'completed' ? 'text-emerald-700' : entry.outcome === 'failed' ? 'text-rose-700' : 'text-amber-700'}`}>{entry.outcome}</span>
                     {entry.failure_message && <span className="mt-1 block text-xs text-rose-700">{entry.failure_message}</span>}
                   </td>

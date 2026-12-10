@@ -3,7 +3,18 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { UserRole } from '@/types';
 
-type AccountAction = 'suspend' | 'reactivate' | 'delete';
+type AccountAction = 'approve' | 'suspend' | 'reactivate' | 'delete';
+type SuspensionDuration = '1h' | '6h' | '12h' | '24h' | '72h' | '168h' | '720h';
+
+const SUSPENSION_DURATIONS: Record<SuspensionDuration, number> = {
+  '1h': 60 * 60 * 1000,
+  '6h': 6 * 60 * 60 * 1000,
+  '12h': 12 * 60 * 60 * 1000,
+  '24h': 24 * 60 * 60 * 1000,
+  '72h': 72 * 60 * 60 * 1000,
+  '168h': 168 * 60 * 60 * 1000,
+  '720h': 720 * 60 * 60 * 1000,
+};
 
 type UserProfile = {
   id: string;
@@ -12,7 +23,9 @@ type UserProfile = {
   role: UserRole;
   caretaker_type: 'caretaker' | 'landlord' | null;
   tenant_type: 'lecturer' | 'other' | null;
-  account_status: 'active' | 'suspended' | 'deleted';
+  account_status: 'active' | 'pending_approval' | 'suspended' | 'deleted';
+  suspended_until: string | null;
+  registration_review_required: boolean;
   profile_image_path: string | null;
   student_id_card_path: string | null;
   student_id_card_back_path: string | null;
@@ -29,7 +42,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isAccountAction(value: unknown): value is AccountAction {
-  return value === 'suspend' || value === 'reactivate' || value === 'delete';
+  return value === 'approve' || value === 'suspend' || value === 'reactivate' || value === 'delete';
+}
+
+function isSuspensionDuration(value: unknown): value is SuspensionDuration {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SUSPENSION_DURATIONS, value);
 }
 
 function jsonError(message: string, status: number) {
@@ -57,10 +74,13 @@ export async function POST(
   const action = body.action;
   const reason = body.reason;
   if (!isAccountAction(action)) {
-    return jsonError('Choose suspend, reactivate, or delete.', 400);
+    return jsonError('Choose approve, suspend, reactivate, or delete.', 400);
   }
   if (typeof reason !== 'string' || reason.trim().length < 10 || reason.trim().length > 1000) {
     return jsonError('Enter a reason between 10 and 1000 characters.', 400);
+  }
+  if (action === 'suspend' && !isSuspensionDuration(body.duration)) {
+    return jsonError('Choose a valid suspension duration.', 400);
   }
 
   const sessionClient = await createClient();
@@ -88,7 +108,7 @@ export async function POST(
 
   const { data: target, error: targetError } = await adminClient
     .from('users')
-    .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, profile_image_path, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path, gender, course, age, student_id_number')
+    .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, suspended_until, registration_review_required, profile_image_path, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path, gender, course, age, student_id_number')
     .eq('id', targetId)
     .maybeSingle();
 
@@ -99,6 +119,9 @@ export async function POST(
   if (targetProfile.account_status === 'deleted') {
     return jsonError('This account has already been permanently deleted.', 409);
   }
+  if (action === 'approve' && targetProfile.account_status !== 'pending_approval') {
+    return jsonError('Only accounts awaiting administrator approval can be approved.', 409);
+  }
   if (action === 'suspend' && targetProfile.account_status !== 'active') {
     return jsonError('Only active accounts can be suspended.', 409);
   }
@@ -106,7 +129,7 @@ export async function POST(
     return jsonError('Only suspended accounts can be reactivated.', 409);
   }
 
-  if (targetProfile.role === 'admin' && action !== 'reactivate') {
+  if (targetProfile.role === 'admin' && (action === 'suspend' || action === 'delete')) {
     const { count, error: adminCountError } = await adminClient
       .from('users')
       .select('id', { count: 'exact', head: true })
@@ -133,6 +156,7 @@ export async function POST(
       target_role: targetProfile.role,
       actor_user_id: user.id,
       action,
+      suspension_duration: action === 'suspend' ? body.duration : null,
       outcome: 'pending',
       reason: reason.trim(),
     })
@@ -146,14 +170,16 @@ export async function POST(
   let cleanupWarning: string | null = null;
   try {
     if (action === 'suspend') {
+      const duration = body.duration as SuspensionDuration;
       const { error: banError } = await adminClient.auth.admin.updateUserById(targetId, {
-        ban_duration: '876000h',
+        ban_duration: duration,
       });
       if (banError) throw new Error(`Unable to block sign-in: ${banError.message}`);
 
+      const suspendedUntil = new Date(Date.now() + SUSPENSION_DURATIONS[duration]).toISOString();
       const { error: profileError } = await adminClient
         .from('users')
-        .update({ account_status: 'suspended' })
+        .update({ account_status: 'suspended', suspended_until: suspendedUntil })
         .eq('id', targetId);
 
       if (profileError) {
@@ -172,22 +198,35 @@ export async function POST(
 
       const { error: profileError } = await adminClient
         .from('users')
-        .update({ account_status: 'active' })
+        .update({ account_status: 'active', suspended_until: null })
         .eq('id', targetId);
 
       if (profileError) {
+        const remainingHours = targetProfile.suspended_until
+          ? Date.parse(targetProfile.suspended_until) <= Date.now()
+            ? null
+            : Math.max(1, Math.ceil((Date.parse(targetProfile.suspended_until) - Date.now()) / (60 * 60 * 1000)))
+          : 876000;
         const { error: rollbackError } = await adminClient.auth.admin.updateUserById(targetId, {
-          ban_duration: '876000h',
+          ban_duration: remainingHours === null ? 'none' : `${remainingHours}h`,
         });
         throw new Error(
           `Unable to reactivate account: ${profileError.message}${rollbackError ? ` Sign-in rollback also failed: ${rollbackError.message}` : ''}`,
         );
       }
+    } else if (action === 'approve') {
+      const { error: approvalError } = await adminClient
+        .from('users')
+        .update({ account_status: 'active', suspended_until: null, registration_review_required: false })
+        .eq('id', targetId);
+      if (approvalError) throw new Error(`Unable to approve account: ${approvalError.message}`);
     } else {
       const { error: profileError } = await adminClient
         .from('users')
         .update({
           account_status: 'deleted',
+          suspended_until: null,
+          registration_review_required: false,
           full_name: 'Deleted account',
           phone: null,
           gender: null,
@@ -212,6 +251,8 @@ export async function POST(
           .from('users')
           .update({
             account_status: targetProfile.account_status,
+            suspended_until: targetProfile.suspended_until,
+            registration_review_required: targetProfile.registration_review_required,
             full_name: targetProfile.full_name,
             phone: targetProfile.phone,
             profile_image_path: targetProfile.profile_image_path,

@@ -19,8 +19,10 @@ Kibabii University and sharing community safety information.
 - Submit facility or safety reports, optionally with a photo.
 - Track report progress using a private report reference and status description.
 - Use student, lecturer/other tenant, caretaker, security, and administrator
-  accounts. Security and administrator roles are not available through public
-  registration.
+  accounts. Student and tenant accounts are activated on registration unless
+  their identity matches a permanently deleted account; caretaker and security
+  registrations require administrator approval. Administrator accounts are
+  assigned by an administrator.
 - Let tenants identify as a lecturer or other renter, and accommodation
   providers identify as a caretaker or landlord. These subtypes are stored
   separately from permission roles.
@@ -30,9 +32,12 @@ Kibabii University and sharing community safety information.
   and complete first/middle/surname combinations for accounts.
 - Let caretakers state whether each hostel welcomes students, lecturers, and/or
   other renters.
-- Review hostel submissions and manage user accounts as an administrator.
-- Record structured hostel-condition checks as an administrator or caretaker,
-  and share general student wellbeing guidance without collecting health requests.
+- Review hostel submissions and manage user accounts as an administrator,
+  including timed suspensions and approvals for re-registrations matching a
+  permanently deleted account by email, phone, or name.
+- Let security personnel view a limited, read-only user directory. Record
+  structured hostel-condition checks as an administrator or caretaker; all
+  active users can view hostel health.
 
 The directory map uses Leaflet with OpenStreetMap tiles. It does not require a
 Google Maps API key. Listings without coordinates remain visible in search but
@@ -64,7 +69,9 @@ do not have a map marker.
    `20261208191300_add_identity_document_back_paths.sql`,
    `20261210010000_add_saved_hostels.sql`, and
    `20261210020000_add_alert_notification_logs.sql`, and
-   `20261210030000_add_account_subtypes.sql`, before deploying this version.
+   `20261210030000_add_account_subtypes.sql`, and
+   `20261210040000_account_approvals_and_timed_suspensions.sql`, before
+   deploying this version.
 5. After the role-protection migration is applied, bootstrap the first
    administrator by promoting a trusted account in the Supabase SQL editor.
    The migration intentionally downgrades privileged roles on new account
@@ -91,8 +98,9 @@ security boundary.
 - `20261126140000_admin_user_account_controls.sql` adds account status and the
   restricted account-action audit log.
 - `20261130120000_protect_privileged_signup_roles.sql` prevents public signup
-  from assigning security/admin roles and restricts role changes to trusted
-  service-role operations.
+  from assigning administrator roles and restricts role changes to trusted
+  service-role operations. Security registrations are handled as pending by the
+  account approval migration.
 - `20261130130000_add_alert_expiration.sql` sets a seven-day default for alerts
   and assigns existing alerts a seven-day validity period from publication.
 - `20261204100000_user_verification_and_hostel_tenant_types.sql` adds private
@@ -124,6 +132,10 @@ security boundary.
   for opted-in alert email notifications.
 - `20261210030000_add_account_subtypes.sql` adds separate caretaker/landlord
   and lecturer/other-renter account subtype fields to user profiles.
+- `20261210040000_account_approvals_and_timed_suspensions.sql` adds pending
+  registration approval, flags re-registrations matching deleted-account audit
+  records, protects account status fields, and supports timed suspensions from
+  one hour to 30 days.
 
 ## Gmail setup
 

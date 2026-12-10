@@ -61,6 +61,7 @@ export default async function DashboardPage() {
     security: [
       { title: 'Security Alerts', desc: 'Publish alerts to all students.', href: '/dashboard/alerts', icon: ShieldAlert, color: 'red' },
       { title: 'Student Reports', desc: 'Review hazards & resolve issues.', href: '/dashboard/reports', icon: FileText, color: 'gray' },
+      { title: 'Monitor Users', desc: 'View account roles and access status. User records are read-only.', href: '/dashboard/security/users', icon: Users, color: 'blue' },
       { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
     ],
     admin: [
