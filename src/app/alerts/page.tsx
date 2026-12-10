@@ -18,6 +18,9 @@ const typeLabels: Record<string, string> = {
 
 export default async function SecurityAlertsPage() {
   const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw new Error(`Unable to verify your sign-in status: ${userError.message}`);
+
   const { data: alerts, error } = await supabase
     .from('alerts')
     .select('id, title, content, type, severity, published_at, expires_at')
@@ -87,11 +90,28 @@ export default async function SecurityAlertsPage() {
         </section>
 
         <aside className="space-y-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <h2 className="text-xs font-bold text-slate-900">Keep safety close.</h2>
-            <p className="mt-2 text-[10px] leading-4 text-slate-600">Log in to manage your hostel search and keep up with important community updates.</p>
-            <Link href="/login" className="mt-3 block rounded-md bg-blue-600 px-3 py-2 text-center text-[10px] font-semibold text-white hover:bg-blue-700">Log in to your account</Link>
-          </div>
+          {user ? (
+            <div className="rounded-lg border border-blue-100 bg-white p-4">
+              <h2 className="text-xs font-bold text-slate-900">Latest security alert</h2>
+              {alerts?.length ? (
+                <>
+                  <p className="mt-2 text-xs font-semibold text-slate-800">{alerts[0].title}</p>
+                  <p className="mt-1 text-[10px] leading-4 text-slate-600">{alerts[0].content}</p>
+                  <p className="mt-2 text-[10px] text-slate-500">
+                    {alerts.length} active {alerts.length === 1 ? 'alert' : 'alerts'} · {new Date(alerts[0].published_at).toLocaleString()}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-[10px] leading-4 text-slate-600">There are no active security alerts right now.</p>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <h2 className="text-xs font-bold text-slate-900">Keep safety close.</h2>
+              <p className="mt-2 text-[10px] leading-4 text-slate-600">Log in to manage your hostel search and keep up with important community updates.</p>
+              <Link href="/login" className="mt-3 block rounded-md bg-blue-600 px-3 py-2 text-center text-[10px] font-semibold text-white hover:bg-blue-700">Log in to your account</Link>
+            </div>
+          )}
           <div className="rounded-lg bg-[#edf6ff] p-4">
             <h2 className="text-xs font-bold text-slate-900">A few good habits</h2>
             <ul className="mt-3 space-y-2 text-[10px] leading-4 text-slate-600">
