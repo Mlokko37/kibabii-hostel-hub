@@ -13,7 +13,12 @@ export default async function AlertsDashboard() {
   const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).single();
   if (profile?.role !== 'security' && profile?.role !== 'admin') redirect('/dashboard');
 
-  const { data: alerts } = await supabase.from('alerts').select('*').order('published_at', { ascending: false });
+  const [{ data: alerts, error: alertsError }, { data: hostels, error: hostelsError }] = await Promise.all([
+    supabase.from('alerts').select('*').order('published_at', { ascending: false }),
+    supabase.from('hostels').select('id, name, address').eq('status', 'approved').order('name'),
+  ]);
+  if (alertsError) throw new Error(`Unable to load alerts: ${alertsError.message}`);
+  if (hostelsError) throw new Error(`Unable to load approved hostels for alerts: ${hostelsError.message}`);
   const now = new Date().toISOString();
 
   return (
@@ -54,7 +59,7 @@ export default async function AlertsDashboard() {
             </div>
           )) : <EmptyState icon={ShieldAlert} title="No alerts" description="Publish your first security alert to notify students." />}
         </div>
-        <div><AddAlertForm publisherId={user.id} /></div>
+        <div><AddAlertForm hostels={hostels ?? []} /></div>
       </div>
     </div>
   );

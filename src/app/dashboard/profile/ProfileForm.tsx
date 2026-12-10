@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Profile } from '@/types';
 import { removeUserDocuments, uploadUserDocument } from '@/lib/supabase/storage';
 import { isValidStudentRegistrationNumber } from '@/lib/student-registration';
+import type { CaretakerType, TenantType } from '@/types';
 
 type ProfileDetails = Profile & {
   gender: string | null;
@@ -39,6 +40,18 @@ export default function ProfileForm({
   const [studentIdCardBack, setStudentIdCardBack] = useState<File | null>(null);
   const [nationalIdFront, setNationalIdFront] = useState<File | null>(null);
   const [nationalIdBack, setNationalIdBack] = useState<File | null>(null);
+  const [caretakerType, setCaretakerType] = useState<CaretakerType | ''>(
+    profile.caretaker_type ||
+      (userMetadata.caretaker_type === 'caretaker' || userMetadata.caretaker_type === 'landlord'
+        ? userMetadata.caretaker_type
+        : ''),
+  );
+  const [tenantType, setTenantType] = useState<TenantType | ''>(
+    profile.tenant_type ||
+      (userMetadata.tenant_type === 'lecturer' || userMetadata.tenant_type === 'other'
+        ? userMetadata.tenant_type
+        : ''),
+  );
   const [form, setForm] = useState({
     full_name: profile.full_name,
     phone: profile.phone || '',
@@ -72,9 +85,11 @@ export default function ProfileForm({
         !Number.isInteger(Number(form.age)) ||
         Number(form.age) < 1 ||
         Number(form.age) > 120
-      ))
+      )) ||
+      (profile.role === 'caretaker' && !caretakerType) ||
+      (profile.role === 'tenant' && !tenantType)
     ) {
-      setError('Provide your first name, middle name, surname, phone number, and valid profile details. Student registration numbers must use 1–5 capital letters / 4–5 registration digits / a 2- or 4-digit year, such as BIT/0045/21.');
+      setError('Provide your first name, middle name, surname, phone number, account type, and valid profile details. Student registration numbers must use 1–5 capital letters / 4–5 registration digits / a 2- or 4-digit year, such as BIT/0045/21.');
       return;
     }
     if (
@@ -126,6 +141,8 @@ export default function ProfileForm({
       if (nationalIdBack && nationalIdBackPath) uploadedPaths.push(nationalIdBackPath);
 
       const { error: updateError } = await supabase.from('users').update({
+        caretaker_type: profile.role === 'caretaker' ? caretakerType : null,
+        tenant_type: profile.role === 'tenant' ? tenantType : null,
         full_name: normalizedName,
         phone: form.phone.trim(),
         gender: isStudent ? form.gender : null,
@@ -215,8 +232,41 @@ export default function ProfileForm({
       </div>
       <div>
         <label className="mb-1 block text-sm font-medium text-gray-700">Role (read-only)</label>
-        <input disabled value={profile.role.toUpperCase()} className={`${fieldClass} bg-gray-100 font-bold text-gray-500`} />
+        <input disabled value={profile.role === 'caretaker' ? 'CARETAKER / LANDLORD' : profile.role === 'tenant' ? 'LECTURER / OTHER RENTER' : profile.role.toUpperCase()} className={`${fieldClass} bg-gray-100 font-bold text-gray-500`} />
       </div>
+
+      {profile.role === 'caretaker' && (
+        <fieldset className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
+          <legend className="px-1 text-sm font-semibold text-slate-700">Account type</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              ['caretaker', 'Caretaker'],
+              ['landlord', 'Landlord'],
+            ] as const).map(([value, label]) => (
+              <label key={value} className={`cursor-pointer rounded-md border px-3 py-2 text-center text-sm font-semibold ${caretakerType === value ? 'border-emerald-500 bg-white text-emerald-800' : 'border-slate-200 bg-white text-slate-600'}`}>
+                <input type="radio" name="profile-caretaker-type" required className="sr-only" checked={caretakerType === value} onChange={() => setCaretakerType(value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {profile.role === 'tenant' && (
+        <fieldset className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
+          <legend className="px-1 text-sm font-semibold text-slate-700">Account type</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              ['lecturer', 'Lecturer'],
+              ['other', 'Other renter'],
+            ] as const).map(([value, label]) => (
+              <label key={value} className={`cursor-pointer rounded-md border px-3 py-2 text-center text-sm font-semibold ${tenantType === value ? 'border-blue-500 bg-white text-blue-800' : 'border-slate-200 bg-white text-slate-600'}`}>
+                <input type="radio" name="profile-tenant-type" required className="sr-only" checked={tenantType === value} onChange={() => setTenantType(value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {isStudent ? (
         <section className="space-y-3 rounded-lg border border-blue-100 bg-blue-50/50 p-4">

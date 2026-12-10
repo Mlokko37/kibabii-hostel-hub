@@ -69,7 +69,10 @@ export default async function ReportPage() {
               {myReports.map((r: Report) => (
                 <article key={r.id} className="rounded-lg border border-slate-200 bg-white p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold uppercase text-slate-700">{r.type.replace('_', ' ')}</span>
+                    <div>
+                      <span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold uppercase text-slate-700">{r.type.replace('_', ' ')}</span>
+                      <p className="mt-2 break-all text-[10px] font-medium text-slate-500">Reference: HH-{r.id.replaceAll('-', '').toUpperCase()}</p>
+                    </div>
                     <span className={`rounded-full px-2 py-1 text-[9px] font-semibold uppercase ${r.status === 'resolved' ? 'bg-emerald-50 text-emerald-700' : r.status === 'in_progress' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'}`}>{r.status.replace('_', ' ')}</span>
                   </div>
                   <p className="mt-3 text-xs leading-5 text-slate-700">{r.description}</p>
@@ -79,6 +82,13 @@ export default async function ReportPage() {
                     </a>
                   )}
                   <p className="mt-2 text-[10px] text-slate-400">{new Date(r.created_at).toLocaleString()}</p>
+                  <p className="mt-2 border-t border-slate-100 pt-2 text-[10px] leading-4 text-slate-500">
+                    {r.status === 'open'
+                      ? 'Received: this report is awaiting review.'
+                      : r.status === 'in_progress'
+                        ? 'Under review: an authorized team member is following up.'
+                        : 'Resolved: the report has been marked as addressed.'}
+                  </p>
                 </article>
               ))}
             </div>

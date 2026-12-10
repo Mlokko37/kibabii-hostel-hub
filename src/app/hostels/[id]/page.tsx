@@ -7,6 +7,7 @@ import { isHostelInfoStale } from '@/lib/hostels';
 import { HOSTEL_TENANT_TYPE_LABELS } from '@/lib/hostels';
 import { getPublicFeaturedHostels } from '@/lib/featured-hostels';
 import InquiryForm from './InquiryForm';
+import SaveHostelButton from '@/app/browse-hostels/SaveHostelButton';
 
 export default async function HostelDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -50,6 +51,18 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
     }
   }
 
+  let isSaved = false;
+  if (user) {
+    const { data: savedRow, error: savedError } = await supabase
+      .from('saved_hostels')
+      .select('hostel_id')
+      .eq('user_id', user.id)
+      .eq('hostel_id', hostel.id)
+      .maybeSingle();
+    if (savedError) throw new Error(`Unable to load saved status for this hostel: ${savedError.message}`);
+    isSaved = Boolean(savedRow);
+  }
+
   const { data: alerts } = await supabase
     .from('alerts')
     .select('*')
@@ -79,7 +92,10 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
               <p className="mt-1 text-[10px] text-slate-600">{hostel.name} · {hostel.address}</p>
             </div>
           </div>
-          {hostel.contact_verified && <span className="hidden items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[10px] font-semibold text-blue-700 sm:inline-flex"><BadgeCheck size={13} /> Admin verified</span>}
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            {hostel.contact_verified && <span className="hidden items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[10px] font-semibold text-blue-700 sm:inline-flex"><BadgeCheck size={13} /> Admin verified</span>}
+            <SaveHostelButton hostelId={hostel.id} saved={isSaved} signedIn={Boolean(user)} />
+          </div>
         </div>
 
         {alerts && alerts.length > 0 && (

@@ -8,8 +8,12 @@ export default function SetupRequiredPage() {
         <AlertTriangle size={28} className="text-amber-700" />
         <h1 className="mt-4 text-2xl font-bold text-slate-900">Database setup required</h1>
         <p className="mt-3 text-sm leading-6 text-slate-700">
-          This app version needs profile, identity-verification, and monitoring
-          schema that is not present in the connected Supabase database yet.
+          This app version needs profile, identity-verification, monitoring, and
+          feature tables that are not present in the connected Supabase database yet.
+        </p>
+        <p className="mt-3 text-sm leading-6 text-slate-700">
+          Apply all repository migration files in timestamp order as described in the README.
+          The steps below highlight schema required by specific app features.
         </p>
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
           <li>Open the Supabase SQL Editor for this project.</li>
@@ -21,14 +25,7 @@ export default function SetupRequiredPage() {
             .
           </li>
           <li>
-            Run the identity document sides migration{' '}
-            <code className="rounded bg-white px-1 py-0.5 text-xs">
-              supabase/migrations/20261208191300_add_identity_document_back_paths.sql
-            </code>
-            .
-          </li>
-          <li>
-            Then run the complete monitoring migration{' '}
+            Run the complete monitoring migration{' '}
             <code className="rounded bg-white px-1 py-0.5 text-xs">
               supabase/migrations/20261204150000_system_health_monitoring.sql
             </code>
@@ -38,6 +35,34 @@ export default function SetupRequiredPage() {
             To enable the Hostel Health inspection dashboard, also run{' '}
             <code className="rounded bg-white px-1 py-0.5 text-xs">
               supabase/migrations/20261204170000_hostel_inspections.sql
+            </code>
+            .
+          </li>
+          <li>
+            Run the identity document sides migration{' '}
+            <code className="rounded bg-white px-1 py-0.5 text-xs">
+              supabase/migrations/20261208191300_add_identity_document_back_paths.sql
+            </code>
+            .
+          </li>
+          <li>
+            Before using saved-hostel comparisons, run{' '}
+            <code className="rounded bg-white px-1 py-0.5 text-xs">
+              supabase/migrations/20261210010000_add_saved_hostels.sql
+            </code>
+            .
+          </li>
+          <li>
+            Before sending opted-in alert emails, run{' '}
+            <code className="rounded bg-white px-1 py-0.5 text-xs">
+              supabase/migrations/20261210020000_add_alert_notification_logs.sql
+            </code>
+            .
+          </li>
+          <li>
+            Before onboarding caretaker/landlord or lecturer/other-renter accounts, run{' '}
+            <code className="rounded bg-white px-1 py-0.5 text-xs">
+              supabase/migrations/20261210030000_add_account_subtypes.sql
             </code>
             .
           </li>

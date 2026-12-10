@@ -10,6 +10,8 @@ type UserProfile = {
   full_name: string;
   phone: string | null;
   role: UserRole;
+  caretaker_type: 'caretaker' | 'landlord' | null;
+  tenant_type: 'lecturer' | 'other' | null;
   account_status: 'active' | 'suspended' | 'deleted';
   profile_image_path: string | null;
   student_id_card_path: string | null;
@@ -86,7 +88,7 @@ export async function POST(
 
   const { data: target, error: targetError } = await adminClient
     .from('users')
-    .select('id, full_name, phone, role, account_status, profile_image_path, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path, gender, course, age, student_id_number')
+    .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, profile_image_path, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path, gender, course, age, student_id_number')
     .eq('id', targetId)
     .maybeSingle();
 
@@ -192,6 +194,8 @@ export async function POST(
           course: null,
           age: null,
           student_id_number: null,
+          caretaker_type: null,
+          tenant_type: null,
           profile_image_path: null,
           student_id_card_path: null,
           student_id_card_back_path: null,
@@ -219,6 +223,8 @@ export async function POST(
             course: targetProfile.course,
             age: targetProfile.age,
             student_id_number: targetProfile.student_id_number,
+            caretaker_type: targetProfile.caretaker_type,
+            tenant_type: targetProfile.tenant_type,
           })
           .eq('id', targetId);
         throw new Error(

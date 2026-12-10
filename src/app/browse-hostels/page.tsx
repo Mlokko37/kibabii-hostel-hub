@@ -22,7 +22,9 @@ function firstParam(value: string | string[] | undefined) {
 async function HostelDirectory({
   searchParams,
   excludedIds,
-}: BrowseHostelsProps & { excludedIds: string[] }) {
+  savedIds,
+  signedIn,
+}: BrowseHostelsProps & { excludedIds: string[]; savedIds: string[]; signedIn: boolean }) {
   const params = await searchParams;
   const supabase = await createClient();
   let query = supabase.from('hostels').select('*').eq('status', 'approved');
@@ -67,7 +69,7 @@ async function HostelDirectory({
         <p className="text-xs text-slate-500">Sort: Recently added</p>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {hostels.map((hostel) => <HostelCard key={hostel.id} hostel={hostel} />)}
+        {hostels.map((hostel) => <HostelCard key={hostel.id} hostel={hostel} saved={savedIds.includes(hostel.id)} signedIn={signedIn} />)}
       </div>
     </>
   );
@@ -76,7 +78,9 @@ async function HostelDirectory({
 async function FeaturedHostelDirectory({
   searchParams,
   hostels,
-}: BrowseHostelsProps & { hostels: Hostel[] }) {
+  savedIds,
+  signedIn,
+}: BrowseHostelsProps & { hostels: Hostel[]; savedIds: string[]; signedIn: boolean }) {
   const params = await searchParams;
   const name = firstParam(params.q)?.toLocaleLowerCase();
   const area = firstParam(params.area);
@@ -114,7 +118,7 @@ async function FeaturedHostelDirectory({
         <p className="text-xs text-slate-500">From the public top 10</p>
       </div>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {filteredHostels.map((hostel) => <HostelCard key={hostel.id} hostel={hostel} />)}
+        {filteredHostels.map((hostel) => <HostelCard key={hostel.id} hostel={hostel} saved={savedIds.includes(hostel.id)} signedIn={signedIn} />)}
       </div>
     </>
   );
@@ -128,6 +132,11 @@ export default async function BrowseHostelsPage({ searchParams }: BrowseHostelsP
   }
 
   const featuredHostels = await getPublicFeaturedHostels(supabase);
+  const { data: savedRows, error: savedError } = user
+    ? await supabase.from('saved_hostels').select('hostel_id').eq('user_id', user.id)
+    : { data: [], error: null };
+  if (savedError) throw new Error(`Unable to load saved hostel status: ${savedError.message}`);
+  const savedIds = (savedRows ?? []).map((row) => row.hostel_id as string);
 
   return (
     <>
@@ -152,7 +161,7 @@ export default async function BrowseHostelsPage({ searchParams }: BrowseHostelsP
               <p className="text-xs text-slate-500">Ranked by admin rating</p>
             </div>
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              {featuredHostels.map((hostel) => <HostelCard key={hostel.id} hostel={hostel} />)}
+              {featuredHostels.map((hostel) => <HostelCard key={hostel.id} hostel={hostel} saved={savedIds.includes(hostel.id)} signedIn={Boolean(user)} />)}
             </div>
           </>
         ) : (
@@ -197,13 +206,15 @@ export default async function BrowseHostelsPage({ searchParams }: BrowseHostelsP
                 <HostelDirectory
                   searchParams={searchParams}
                   excludedIds={featuredHostels.map((hostel) => hostel.id)}
+                  savedIds={savedIds}
+                  signedIn={Boolean(user)}
                 />
               </Suspense>
             </>
           ) : (
             <>
               <Suspense fallback={<LoadingSpinner text="Loading featured hostels..." />}>
-                <FeaturedHostelDirectory searchParams={searchParams} hostels={featuredHostels} />
+                <FeaturedHostelDirectory searchParams={searchParams} hostels={featuredHostels} savedIds={savedIds} signedIn={Boolean(user)} />
               </Suspense>
               <div className="mt-10 max-w-xl py-2">
                 <h2 className="text-lg font-bold text-slate-900">Want to explore more hostels?</h2>

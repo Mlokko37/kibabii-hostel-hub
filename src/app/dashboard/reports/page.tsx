@@ -34,6 +34,7 @@ export default async function ReportsDashboard() {
               <div className="flex justify-between items-start mb-3">
                 <div>
                   <span className="text-xs font-bold uppercase bg-gray-100 px-2 py-1 rounded">{r.type.replace('_', ' ')}</span>
+                  <p className="text-[10px] text-gray-500 mt-2 break-all">Reference: HH-{r.id.replaceAll('-', '').toUpperCase()}</p>
                   <p className="text-xs text-gray-500 mt-2">By {r.users?.full_name || 'Unknown'}</p>
                   {r.hostels?.name && <p className="text-xs text-gray-500 flex items-center"><MapPin size={12} className="mr-1" /> {r.hostels.name}</p>}
                 </div>

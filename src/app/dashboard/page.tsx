@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Building2, ShieldAlert, FileText, Users, ArrowRight, Activity, Settings2, HeartPulse, UserRound } from '@/components/MaterialIcons';
+import { Building2, ShieldAlert, FileText, Users, ArrowRight, Activity, Settings2, HeartPulse, UserRound, Bookmark } from '@/components/MaterialIcons';
+import { getAccountTypeLabel } from '@/lib/account-type';
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -42,21 +43,25 @@ export default async function DashboardPage() {
   const cards: Record<string, { title: string; desc: string; href: string; icon: typeof Building2; color: string }[]> = {
     student: [
       { title: 'Browse Hostels', desc: 'Find verified hostels near you.', href: '/browse-hostels', icon: Building2, color: 'blue' },
+      { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
       { title: 'Student Wellbeing', desc: 'Explore general health and support resources.', href: '/wellbeing', icon: HeartPulse, color: 'green' },
       { title: 'Submit a Report', desc: 'Report security or facility issues.', href: '/report', icon: ShieldAlert, color: 'red' },
     ],
     tenant: [
       { title: 'Browse Hostels', desc: 'Find verified hostels that welcome tenants.', href: '/browse-hostels', icon: Building2, color: 'blue' },
+      { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
       { title: 'Student Wellbeing', desc: 'Explore general health and support resources.', href: '/wellbeing', icon: HeartPulse, color: 'green' },
       { title: 'Submit a Report', desc: 'Report security or facility issues.', href: '/report', icon: ShieldAlert, color: 'red' },
     ],
     caretaker: [
       { title: 'My Hostels', desc: 'Add and manage your listings.', href: '/dashboard/hostels', icon: Building2, color: 'green' },
+      { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
       { title: 'Hostel Health', desc: 'Record condition checks for your listings.', href: '/dashboard/hostel-health', icon: HeartPulse, color: 'green' },
     ],
     security: [
       { title: 'Security Alerts', desc: 'Publish alerts to all students.', href: '/dashboard/alerts', icon: ShieldAlert, color: 'red' },
       { title: 'Student Reports', desc: 'Review hazards & resolve issues.', href: '/dashboard/reports', icon: FileText, color: 'gray' },
+      { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
     ],
     admin: [
       { title: 'Approve Hostels', desc: 'Review pending hostel listings.', href: '/dashboard/admin/hostels', icon: Building2, color: 'purple' },
@@ -66,6 +71,7 @@ export default async function DashboardPage() {
       { title: 'Hostel Health', desc: 'Inspect hostel conditions and track follow-ups.', href: '/dashboard/hostel-health', icon: HeartPulse, color: 'green' },
       { title: 'All Reports', desc: 'Oversee all hazard reports.', href: '/dashboard/reports', icon: FileText, color: 'gray' },
       { title: 'Security Alerts', desc: 'Publish critical alerts.', href: '/dashboard/alerts', icon: ShieldAlert, color: 'red' },
+      { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
     ],
   };
 
@@ -82,13 +88,12 @@ export default async function DashboardPage() {
         </span>
         <div>
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700">Your Kibabii Hostel Hub</p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome, {profile.full_name}</h1>
-          <p className="mt-2 text-sm text-slate-600">You&apos;re signed in as <span className="font-semibold capitalize text-slate-800">{profile.role}</span>.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">WELCOME HOME,  
+            <span className="text-blue-600"> {profile.full_name}</span>
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">You&apos;re signed in as <span className="font-semibold text-slate-800">{getAccountTypeLabel(profile.role, profile.caretaker_type, profile.tenant_type)}</span>.</p>
         </div>
       </div>
-      <Link href="/dashboard/profile" className="inline-flex w-fit items-center rounded-md bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700">
-        Edit Profile
-      </Link>
     </div>
 
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

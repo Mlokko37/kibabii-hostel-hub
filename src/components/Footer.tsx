@@ -12,7 +12,7 @@ export default function Footer() {
             Kibabii Hostel Hub
           </div>
           <p className="max-w-sm text-xs leading-5 text-slate-400">
-            Helping Comrades find verified accommodation, stay informed, and
+            Helping Kibabii Community find verified accommodation, stay informed and
             move with confidence.
           </p>
         </div>
@@ -35,7 +35,7 @@ export default function Footer() {
       <div className="border-t border-slate-700/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-4 text-[10px] text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <span>© {new Date().getFullYear()} Kibabii Hostel Hub. All rights reserved.</span>
-          <span>Built for Comrades. Designed for peace of mind.</span>
+          <span>Built for the Kibabii Community. Designed for peace of mind.</span>
         </div>
       </div>
     </footer>

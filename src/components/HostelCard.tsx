@@ -3,8 +3,17 @@ import { MapPin, Building2, ArrowRight, Check } from '@/components/MaterialIcons
 import { Hostel } from '@/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { HOSTEL_TENANT_TYPE_LABELS, isHostelInfoStale } from '@/lib/hostels';
+import SaveHostelButton from '@/app/browse-hostels/SaveHostelButton';
 
-export default function HostelCard({ hostel }: { hostel: Hostel }) {
+export default function HostelCard({
+  hostel,
+  saved = false,
+  signedIn = false,
+}: {
+  hostel: Hostel;
+  saved?: boolean;
+  signedIn?: boolean;
+}) {
   const photo = hostel.photos?.[0];
   
   return (
@@ -17,10 +26,11 @@ export default function HostelCard({ hostel }: { hostel: Hostel }) {
             <Building2 size={31} />
           </div>
         )}
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-slate-900">Space to study.<br />Room to belong.</h2>
           <p className="mt-1 text-[9px] font-bold uppercase tracking-wide text-blue-600">Local living, simplified</p>
         </div>
+        <SaveHostelButton hostelId={hostel.id} saved={saved} signedIn={signedIn} compact />
       </div>
       <div className="p-4">
         <div className="flex flex-wrap gap-1.5">

@@ -8,7 +8,7 @@ export default function PrivacyNoticePage() {
         <ShieldCheck size={15} /> Kibabii Hostel Hub
       </p>
       <h1 className="text-3xl font-bold tracking-tight text-slate-900">Privacy Notice</h1>
-      <p className="mt-2 text-xs text-slate-500">Version 2026-12-08 · For the pilot project</p>
+      <p className="mt-2 text-xs text-slate-500">Version 2026-12-10 · For the pilot project</p>
 
       <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         This is a project privacy notice for the pilot, not legal advice or a claim of
@@ -22,7 +22,9 @@ export default function PrivacyNoticePage() {
           <h2 className="font-bold text-slate-900">Information we collect</h2>
           <p className="mt-2">
             When you register, the platform collects your name, email address, phone
-            number, and account role. Student accounts also collect age, gender, course,
+            number, account role, and whether an accommodation provider is a caretaker
+            or landlord or a tenant is a lecturer or other renter. Student accounts
+            also collect age, gender, course,
             student ID number, and the front and back of a required student ID card.
             Students may optionally upload both sides of a national ID; non-student
             accounts must upload both sides. You may add an
@@ -37,6 +39,10 @@ export default function PrivacyNoticePage() {
             If you send a hostel inquiry, your name, email address, and message
             are sent to that hostel&apos;s caretaker. If you
             opt in, your email address is used for optional platform announcements.
+            Saved hostel listings are associated with your account so you can
+            compare them later. If you separately opt in to alert emails, your
+            selected alert categories and areas are used to match optional email
+            notifications.
             Incoming messages sent to the dedicated project email alias may be
             imported into a private administrator inbox.
           </p>
@@ -57,6 +63,9 @@ export default function PrivacyNoticePage() {
             are stored as plain text and visible to active administrators. The
             integration reads only messages under its configured Gmail label and
             does not import the rest of the mailbox.
+            Alert email notices are sent only to active users with confirmed email
+            addresses who separately opted in and selected a matching category and
+            area. App alerts remain visible independently of email preferences.
             The wellbeing page is informational and does not collect health details
             or support requests.
             Identity documents are stored privately and are available to the account

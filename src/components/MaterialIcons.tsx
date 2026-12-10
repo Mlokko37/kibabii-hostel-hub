@@ -27,6 +27,7 @@ export const ArrowLeft = createMaterialIcon('arrow_back');
 export const ArrowRight = createMaterialIcon('arrow_forward');
 export const BadgeCheck = createMaterialIcon('verified');
 export const Bell = createMaterialIcon('notifications');
+export const Bookmark = createMaterialIcon('bookmark');
 export const Brain = createMaterialIcon('psychology');
 export const Building2 = createMaterialIcon('apartment');
 export const Check = createMaterialIcon('check');

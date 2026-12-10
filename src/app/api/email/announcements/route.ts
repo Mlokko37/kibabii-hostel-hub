@@ -93,18 +93,29 @@ export async function POST(request: NextRequest) {
 
   const recipients = Array.from(new Set(optedInEmails));
   const sentSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { data: recentCampaigns, error: recentCampaignsError } = await adminClient
-    .from('email_announcement_logs')
-    .select('recipient_count')
-    .in('status', ['sending', 'sent', 'failed'])
-    .gte('created_at', sentSince);
+  const [recentCampaignsResult, recentAlertNotificationsResult] = await Promise.all([
+    adminClient
+      .from('email_announcement_logs')
+      .select('recipient_count')
+      .in('status', ['sending', 'sent', 'failed'])
+      .gte('created_at', sentSince),
+    adminClient
+      .from('alert_notification_logs')
+      .select('recipient_count')
+      .gte('created_at', sentSince),
+  ]);
+  const { data: recentCampaigns, error: recentCampaignsError } = recentCampaignsResult;
+  const { data: recentAlertNotifications, error: recentAlertNotificationsError } = recentAlertNotificationsResult;
   if (recentCampaignsError) {
     return NextResponse.json({ error: `Unable to check Gmail's daily sending limit: ${recentCampaignsError.message}` }, { status: 500 });
+  }
+  if (recentAlertNotificationsError) {
+    return NextResponse.json({ error: `Unable to check alert email sending limits: ${recentAlertNotificationsError.message}` }, { status: 500 });
   }
   const recipientsSentToday = (recentCampaigns ?? []).reduce(
     (total, campaign) => total + campaign.recipient_count,
     0,
-  );
+  ) + (recentAlertNotifications ?? []).reduce((total, log) => total + log.recipient_count, 0);
   if (recipientsSentToday + recipients.length > 400) {
     return NextResponse.json(
       { error: `This announcement would exceed the project's 400-recipient daily safety limit. ${Math.max(0, 400 - recipientsSentToday)} recipient(s) remain today.` },

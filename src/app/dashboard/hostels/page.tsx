@@ -7,6 +7,7 @@ import EmptyState from '@/components/EmptyState';
 import { formatCurrency } from '@/lib/utils';
 import { isHostelInfoStale } from '@/lib/hostels';
 import { HOSTEL_TENANT_TYPE_LABELS } from '@/lib/hostels';
+import ConfirmListingButton from './ConfirmListingButton';
 
 export default async function MyHostelsPage() {
   const supabase = await createClient();
@@ -54,7 +55,16 @@ export default async function MyHostelsPage() {
       <section className="mt-9">
         <h2 className="mb-4 text-sm font-bold text-slate-900">Your listings</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          {hostels && hostels.length > 0 ? hostels.map((hostel) => (
+          {hostels && hostels.length > 0 ? hostels.map((hostel: {
+            id: string;
+            name: string;
+            address: string;
+            tenant_types: (keyof typeof HOSTEL_TENANT_TYPE_LABELS)[];
+            last_updated: string;
+            status: string;
+            price_min: number;
+            vacancy_count: number;
+          }) => (
             <article key={hostel.id} className="rounded-lg border border-slate-200 bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -84,6 +94,9 @@ export default async function MyHostelsPage() {
                 <div className="flex gap-2">
                   <Link href={`/hostels/${hostel.id}`} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-200"><Eye size={12} /> View</Link>
                   <Link href={`/dashboard/hostels/${hostel.id}/edit`} className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1.5 text-[10px] font-semibold text-white hover:bg-blue-700"><Pencil size={12} /> Edit</Link>
+                  {hostel.status === 'approved' && isHostelInfoStale(hostel.last_updated) && (
+                    <ConfirmListingButton hostelId={hostel.id} />
+                  )}
                 </div>
               </div>
             </article>

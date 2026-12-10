@@ -5,12 +5,15 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, UserRound } from '@/components/MaterialIcons';
 import type { UserRole } from '@/types';
+import { getAccountTypeLabel } from '@/lib/account-type';
 
 type UserProfileDetails = {
   id: string;
   full_name: string;
   phone: string | null;
   role: UserRole;
+  caretaker_type: 'caretaker' | 'landlord' | null;
+  tenant_type: 'lecturer' | 'other' | null;
   account_status: string;
   created_at: string;
   profile_image_path: string | null;
@@ -54,7 +57,7 @@ export default async function AdminUserProfilePage({
   const adminClient = createAdminClient();
   const { data: profile, error: profileError } = await adminClient
     .from('users')
-    .select('id, full_name, phone, role, account_status, created_at, profile_image_path, student_id_number, gender, course, age, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path')
+    .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, created_at, profile_image_path, student_id_number, gender, course, age, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path')
     .eq('id', id)
     .maybeSingle();
   if (profileError) throw new Error(`Unable to load user profile: ${profileError.message}`);
@@ -82,6 +85,9 @@ export default async function AdminUserProfilePage({
     ['Email', authData.user.email || 'Not available'],
     ['Phone', details.phone || 'Not provided'],
     ['Role', details.role],
+    ...(details.role === 'caretaker' || details.role === 'tenant'
+      ? [['Account type', getAccountTypeLabel(details.role, details.caretaker_type, details.tenant_type)]]
+      : []),
     ['Account status', details.account_status],
     ['Joined', new Date(details.created_at).toLocaleDateString()],
     ...(details.role === 'student' ? [
@@ -107,7 +113,7 @@ export default async function AdminUserProfilePage({
         )}
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{details.full_name}</h1>
-          <p className="mt-1 text-sm capitalize text-slate-600">{details.role} · {details.account_status}</p>
+          <p className="mt-1 text-sm text-slate-600">{getAccountTypeLabel(details.role, details.caretaker_type, details.tenant_type)} · {details.account_status}</p>
         </div>
       </header>
 

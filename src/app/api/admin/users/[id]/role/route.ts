@@ -93,7 +93,7 @@ export async function PATCH(
 
   const { error: updateError } = await adminClient
     .from('users')
-    .update({ role })
+    .update({ role, caretaker_type: null, tenant_type: null })
     .eq('id', targetId);
 
   if (updateError) return jsonError(`Unable to change account role: ${updateError.message}`, 500);

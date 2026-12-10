@@ -8,6 +8,7 @@ import UserAccountActions from './UserAccountActions';
 import type { AccountStatus, UserRole } from '@/types';
 import Link from 'next/link';
 import { Eye } from '@/components/MaterialIcons';
+import { getAccountTypeLabel } from '@/lib/account-type';
 
 type UserAccountAudit = {
   id: string;
@@ -35,7 +36,7 @@ export default async function UsersAdminPage() {
   const adminClient = createAdminClient();
   const [{ data: users, error: usersError }, { data: auditEntries, error: auditError }] = await Promise.all([
     adminClient.from('users')
-      .select('id, full_name, phone, role, account_status, created_at')
+      .select('id, full_name, phone, role, caretaker_type, tenant_type, account_status, created_at')
       .neq('account_status', 'deleted')
       .order('created_at', { ascending: false }),
     adminClient.from('user_account_audit')
@@ -69,7 +70,14 @@ export default async function UsersAdminPage() {
               <tr key={u.id} className="border-b last:border-0 hover:bg-gray-50">
                 <td className="p-4">{u.full_name}</td>
                 <td className="p-4 text-sm text-gray-500">{u.phone || '—'}</td>
-                <td className="p-4"><UserRoleSelect userId={u.id} currentRole={u.role} /></td>
+                <td className="p-4">
+                  <UserRoleSelect userId={u.id} currentRole={u.role} />
+                  {(u.role === 'caretaker' || u.role === 'tenant') && (
+                    <span className="mt-1 block text-xs text-slate-500">
+                      {getAccountTypeLabel(u.role, u.caretaker_type, u.tenant_type)}
+                    </span>
+                  )}
+                </td>
                 <td className="p-4"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${u.account_status === 'suspended' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{u.account_status}</span></td>
                 <td className="p-4 text-sm text-gray-500">{formatDate(u.created_at)}</td>
                 <td className="p-4">

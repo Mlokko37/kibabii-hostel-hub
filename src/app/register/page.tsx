@@ -18,6 +18,8 @@ export default function RegisterPage() {
   const [surname, setSurname] = useState('')
   const [phone, setPhone] = useState('')
   const [role, setRole] = useState('student')
+  const [caretakerType, setCaretakerType] = useState<'caretaker' | 'landlord' | ''>('')
+  const [tenantType, setTenantType] = useState<'lecturer' | 'other' | ''>('')
   const [gender, setGender] = useState('')
   const [course, setCourse] = useState('')
   const [age, setAge] = useState('')
@@ -41,9 +43,11 @@ export default function RegisterPage() {
     if (
       nameParts.some((part) => !part) ||
       !phone.trim() ||
-      (role === 'student' && !course.trim())
+      (role === 'student' && !course.trim()) ||
+      (role === 'caretaker' && !caretakerType) ||
+      (role === 'tenant' && !tenantType)
     ) {
-      setError('Complete all required name, phone, and student details before continuing.')
+      setError('Complete all required name, phone, account type, and student details before continuing.')
       return
     }
     const formattedStudentIdNumber = studentIdNumber.trim().toUpperCase()
@@ -75,6 +79,8 @@ export default function RegisterPage() {
           full_name: fullName,
           phone: phone.trim(),
           role,
+          caretaker_type: role === 'caretaker' ? caretakerType : null,
+          tenant_type: role === 'tenant' ? tenantType : null,
           gender: role === 'student' ? gender : null,
           course: role === 'student' ? course : null,
           age: role === 'student' ? Number(age) : null,
@@ -135,6 +141,8 @@ export default function RegisterPage() {
       if (nationalIdBackPath) uploadedPaths.push(nationalIdBackPath)
 
       const { error: profileError } = await supabase.from('users').update({
+        caretaker_type: role === 'caretaker' ? caretakerType : null,
+        tenant_type: role === 'tenant' ? tenantType : null,
         gender: role === 'student' ? gender : null,
         course: role === 'student' ? course : null,
         age: role === 'student' ? Number(age) : null,
@@ -195,12 +203,14 @@ export default function RegisterPage() {
             <div className="grid grid-cols-3 gap-2">
               {[
                 ['student', 'Student'],
-                ['tenant', 'Lecturer / other tenant'],
-                ['caretaker', 'Caretaker'],
+                ['tenant', 'Lecturer / other renter'],
+                ['caretaker', 'Caretaker / landlord'],
               ].map(([value, label]) => (
                 <label key={value} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-[11px] font-semibold transition ${role === value ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:border-blue-200'}`}>
                   <input type="radio" name="role" value={value} className="sr-only" checked={role === value} onChange={(e) => {
                     setRole(e.target.value)
+                    setCaretakerType('')
+                    setTenantType('')
                     setStudentIdCardFront(null)
                     setStudentIdCardBack(null)
                     setNationalIdFront(null)
@@ -214,6 +224,55 @@ export default function RegisterPage() {
               Security and administrator access are assigned by an administrator.
             </p>
           </fieldset>
+          {role === 'caretaker' && (
+            <fieldset className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
+              <legend className="px-1 text-xs font-semibold text-slate-700">Choose your account type</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  ['caretaker', 'Caretaker'],
+                  ['landlord', 'Landlord'],
+                ] as const).map(([value, label]) => (
+                  <label key={value} className={`cursor-pointer rounded-md border px-3 py-2 text-center text-xs font-semibold transition ${caretakerType === value ? 'border-emerald-500 bg-white text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200'}`}>
+                    <input
+                      type="radio"
+                      name="caretaker-type"
+                      value={value}
+                      required
+                      className="sr-only"
+                      checked={caretakerType === value}
+                      onChange={() => setCaretakerType(value)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-slate-500">This identifies whether you manage a hostel as its caretaker or as the landlord.</p>
+            </fieldset>
+          )}
+          {role === 'tenant' && (
+            <fieldset className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
+              <legend className="px-1 text-xs font-semibold text-slate-700">Choose your account type</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  ['lecturer', 'Lecturer'],
+                  ['other', 'Other renter'],
+                ] as const).map(([value, label]) => (
+                  <label key={value} className={`cursor-pointer rounded-md border px-3 py-2 text-center text-xs font-semibold transition ${tenantType === value ? 'border-blue-500 bg-white text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200'}`}>
+                    <input
+                      type="radio"
+                      name="tenant-type"
+                      value={value}
+                      required
+                      className="sr-only"
+                      checked={tenantType === value}
+                      onChange={() => setTenantType(value)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="register-first-name" className="mb-1 block text-xs font-semibold text-slate-700">First name</label>

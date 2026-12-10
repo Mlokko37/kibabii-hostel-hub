@@ -49,8 +49,8 @@ export default function UserRoleSelect({ userId, currentRole }: { userId: string
         }`}
       >
         <option value="student">Student</option>
-        <option value="tenant">Lecturer / other tenant</option>
-        <option value="caretaker">Caretaker</option>
+        <option value="tenant">Lecturer / other renter</option>
+        <option value="caretaker">Caretaker / landlord</option>
         <option value="security">Security</option>
         <option value="admin">Admin</option>
       </select>

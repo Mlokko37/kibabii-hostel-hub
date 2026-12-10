@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import ProfileForm from './ProfileForm';
 import EmailAnnouncementPreference from './EmailAnnouncementPreference';
+import AlertPreferences from './AlertPreferences';
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -31,6 +32,15 @@ export default async function ProfilePage() {
       />
       <EmailAnnouncementPreference
         initialValue={user.user_metadata?.email_announcements_opt_in === true}
+      />
+      <AlertPreferences
+        initialEnabled={user.user_metadata?.alert_notifications_opt_in === true}
+        initialCategories={Array.isArray(user.user_metadata?.alert_categories)
+          ? user.user_metadata.alert_categories.filter((item: unknown): item is string => typeof item === 'string')
+          : []}
+        initialAreas={Array.isArray(user.user_metadata?.alert_areas)
+          ? user.user_metadata.alert_areas.filter((item: unknown): item is string => typeof item === 'string')
+          : []}
       />
     </div>
   );

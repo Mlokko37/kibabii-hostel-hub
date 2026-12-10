@@ -38,7 +38,7 @@ export async function middleware(request: NextRequest) {
   ) {
     const { data: account, error } = await supabase
       .from('users')
-      .select('role, account_status, student_id_number, gender, course, age, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path')
+      .select('role, account_status, caretaker_type, tenant_type, student_id_number, gender, course, age, student_id_card_path, student_id_card_back_path, national_id_path, national_id_back_path')
       .eq('id', user.id)
       .maybeSingle()
 
@@ -46,6 +46,8 @@ export async function middleware(request: NextRequest) {
       if (
         (error.code === '42703' && (
           error.message.includes('student_id_number') ||
+          error.message.includes('caretaker_type') ||
+          error.message.includes('tenant_type') ||
           error.message.includes('student_id_card_back_path') ||
           error.message.includes('national_id_back_path')
         )) ||
@@ -81,11 +83,14 @@ export async function middleware(request: NextRequest) {
       !account.national_id_path ||
       !account.national_id_back_path
     )
+    const missingAccountType =
+      (account?.role === 'caretaker' && !account.caretaker_type) ||
+      (account?.role === 'tenant' && !account.tenant_type)
 
     if (
       account &&
       request.nextUrl.pathname !== '/dashboard/profile' &&
-      (missingStudentDetails || missingNationalId)
+      (missingStudentDetails || missingNationalId || missingAccountType)
     ) {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard/profile'

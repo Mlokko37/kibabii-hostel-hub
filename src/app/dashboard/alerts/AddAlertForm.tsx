@@ -1,36 +1,51 @@
 'use client';
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 
-export default function AddAlertForm({ publisherId }: { publisherId: string }) {
+type AlertHostel = { id: string; name: string; address: string };
+
+export default function AddAlertForm({ hostels }: { hostels: AlertHostel[] }) {
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formMessage, setFormMessage] = useState<string | null>(null);
+  const [formWarning, setFormWarning] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: '',
     content: '',
     type: 'security',
     severity: 'medium',
     validityDays: '7',
+    hostelId: '',
   });
   const router = useRouter();
-  const supabase = createClient();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const expiresAt = new Date(
-      Date.now() + Number(form.validityDays) * 24 * 60 * 60 * 1000,
-    );
-    const { error } = await supabase.from('alerts').insert({
-      publisher_id: publisherId,
-      title: form.title,
-      content: form.content,
-      type: form.type,
-      severity: form.severity,
-      expires_at: expiresAt.toISOString(),
-      is_active: true,
-    });
-    if (!error) {
+    setFormError(null);
+    setFormMessage(null);
+    setFormWarning(null);
+    try {
+      const response = await fetch('/api/alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: form.title,
+          content: form.content,
+          type: form.type,
+          severity: form.severity,
+          validityDays: form.validityDays,
+          hostelId: form.hostelId || null,
+        }),
+      });
+      const result = await response.json() as { error?: string; warning?: string; notifiedCount?: number };
+      if (!response.ok) {
+        setFormError(result.error || 'Unable to publish alert.');
+        return;
+      }
+
+      setFormMessage(`Alert published. ${result.notifiedCount ?? 0} opted-in user(s) were emailed.`);
+      setFormWarning(result.warning || null);
       router.refresh();
       setForm({
         title: '',
@@ -38,9 +53,13 @@ export default function AddAlertForm({ publisherId }: { publisherId: string }) {
         type: 'security',
         severity: 'medium',
         validityDays: '7',
+        hostelId: '',
       });
-    } else alert(error.message);
-    setLoading(false);
+    } catch (error) {
+      setFormError(error instanceof Error ? `Unable to publish alert: ${error.message}` : 'Unable to publish alert.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -74,6 +93,22 @@ export default function AddAlertForm({ publisherId }: { publisherId: string }) {
             <option value="30">30 days</option>
           </select>
         </label>
+        <label className="block text-xs font-medium text-slate-600">
+          Hostel or area
+          <select
+            className="mt-1 w-full border p-2 rounded text-sm"
+            value={form.hostelId}
+            onChange={e => setForm({ ...form, hostelId: e.target.value })}
+          >
+            <option value="">Community-wide alert</option>
+            {hostels.map((hostel) => (
+              <option key={hostel.id} value={hostel.id}>{hostel.name} — {hostel.address}</option>
+            ))}
+          </select>
+        </label>
+        {formError && <p role="alert" className="text-xs text-rose-700">{formError}</p>}
+        {formMessage && <p role="status" className="text-xs text-emerald-700">{formMessage}</p>}
+        {formWarning && <p role="status" className="text-xs text-amber-800">{formWarning}</p>}
         <button type="submit" disabled={loading} className="w-full bg-red-600 text-white font-bold py-2 rounded hover:bg-red-700 disabled:opacity-50">
           {loading ? 'Publishing...' : 'Publish Alert'}
         </button>

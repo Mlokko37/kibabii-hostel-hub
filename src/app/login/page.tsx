@@ -100,9 +100,7 @@ export default function LoginPage() {
         <p className="mb-5 inline-flex items-center rounded-full bg-white px-3 py-1 text-[9px] font-bold uppercase tracking-wide text-blue-700">
           <ShieldCheck size={13} /> For the Kibabii community
         </p>
-        <h1 className="max-w-sm text-2xl font-bold leading-tight tracking-tight text-slate-900">
-          Welcome home, Comrade.
-        </h1>
+        
         <p className="mt-3 max-w-md text-xs leading-5 text-slate-600">
           Verified spaces. Clear information. A more confident move.
         </p>

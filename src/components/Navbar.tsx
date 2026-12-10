@@ -79,7 +79,7 @@ export default async function Navbar() {
               )}
 
               <form action={handleSignOut}>
-                <button type="submit" className="flex items-center gap-1.5 rounded-md bg-slate-100 px-3 py-2 text-slate-700 transition hover:bg-slate-200">
+                <button type="submit" className="flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-2 text-white transition hover:bg-red-700">
                   <LogOut size={14} /> Sign out
                 </button>
               </form>

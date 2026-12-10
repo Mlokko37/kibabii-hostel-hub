@@ -9,11 +9,21 @@ Kibabii University and sharing community safety information.
 - View prices, vacancies, facilities, rules, caretaker contacts, photos, and
   condition notes.
 - See when a hostel listing has not been updated in 30 days.
+- Save approved hostels and compare rent, vacancies, tenant types, facilities,
+  ratings, and listing freshness from the dashboard.
+- Let caretakers reconfirm approved listing details when the 30-day freshness
+  reminder appears.
 - Publish security and community alerts with a fixed validity period.
+- Let users opt in to email alerts by category and supported area; notifications
+  share the configured daily email safety limit.
 - Submit facility or safety reports, optionally with a photo.
+- Track report progress using a private report reference and status description.
 - Use student, lecturer/other tenant, caretaker, security, and administrator
   accounts. Security and administrator roles are not available through public
   registration.
+- Let tenants identify as a lecturer or other renter, and accommodation
+  providers identify as a caretaker or landlord. These subtypes are stored
+  separately from permission roles.
 - Require student ID cards for students and national ID uploads for non-students;
   admins can review user profiles and private verification documents.
 - Require unique email addresses, phone numbers, student registration numbers,
@@ -51,8 +61,10 @@ do not have a map marker.
    `20261204190000_unique_registration_identity.sql`, and
    `20261205100000_add_admin_hostel_ratings.sql`, and
    `20261206100000_add_email_messaging.sql`, and
-   `20261208191300_add_identity_document_back_paths.sql`, before deploying this
-   version.
+   `20261208191300_add_identity_document_back_paths.sql`,
+   `20261210010000_add_saved_hostels.sql`, and
+   `20261210020000_add_alert_notification_logs.sql`, and
+   `20261210030000_add_account_subtypes.sql`, before deploying this version.
 5. After the role-protection migration is applied, bootstrap the first
    administrator by promoting a trusted account in the Supabase SQL editor.
    The migration intentionally downgrades privileged roles on new account
@@ -106,6 +118,12 @@ security boundary.
 - `20261208191300_add_identity_document_back_paths.sql` adds private storage
   path columns for the back of student and national ID documents. Existing
   document path columns continue to represent the front.
+- `20261210010000_add_saved_hostels.sql` adds a per-user saved-hostel list with
+  row-level policies so users can only view and manage their own saved entries.
+- `20261210020000_add_alert_notification_logs.sql` adds a restricted audit log
+  for opted-in alert email notifications.
+- `20261210030000_add_account_subtypes.sql` adds separate caretaker/landlord
+  and lecturer/other-renter account subtype fields to user profiles.
 
 ## Gmail setup
 
@@ -148,6 +166,10 @@ Registration links to the pilot privacy notice and requires users to
 acknowledge it. Student accounts must provide undergraduate details and both
 sides of a student ID card; students may optionally provide both sides of a
 national ID. Non-student accounts must provide both sides of a national ID.
+Users can separately opt in to email alerts and choose categories and areas;
+the application sends matching notifications only to active accounts with
+confirmed email addresses. Notification sending shares a 400-recipient rolling
+day safety cap with optional announcements.
 Identity documents use the private `user-verification-documents` bucket and
 administrators receive short-lived links to review them. The notice still
 requires project-owner review and a real contact address before public launch.
@@ -157,6 +179,10 @@ protection obligations before collecting real user information.
 
 Keep `SUPABASE_SERVICE_ROLE_KEY` server-side and never expose it with a
 `NEXT_PUBLIC_` prefix. Do not rely on the app for emergency response.
+
+The app exposes a web manifest and icon for browser installation on supported
+devices. It does not currently include an offline service worker or promise
+offline access.
 
 The admin System Health page records signed-in page loads, selected hostel-area
 searches, and application errors starting after the monitoring migration is
