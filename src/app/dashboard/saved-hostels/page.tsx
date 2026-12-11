@@ -22,7 +22,7 @@ export default async function SavedHostelsPage() {
 
   const savedIds = (savedRows ?? []).map((row) => row.hostel_id as string);
   const { data: rows, error: hostelsError } = savedIds.length
-    ? await supabase.from('hostels').select('*').in('id', savedIds).eq('status', 'approved')
+    ? await supabase.from('hostels').select('*').in('id', savedIds).eq('status', 'approved').eq('is_listed', true)
     : { data: [], error: null };
   if (hostelsError) throw new Error(`Unable to load your saved hostel details: ${hostelsError.message}`);
 

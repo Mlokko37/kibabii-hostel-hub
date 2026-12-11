@@ -217,6 +217,7 @@ export async function POST(request: NextRequest) {
       .select('id, address')
       .eq('id', payload.hostelId)
       .eq('status', 'approved')
+      .eq('is_listed', true)
       .maybeSingle();
     if (error) return NextResponse.json({ error: `Unable to verify the selected hostel: ${error.message}` }, { status: 500 });
     if (!hostel) return NextResponse.json({ error: 'Choose an approved hostel or publish a community-wide alert.' }, { status: 400 });

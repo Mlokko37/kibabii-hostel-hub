@@ -28,6 +28,7 @@ export async function setSavedHostel(hostelId: string, shouldSave: boolean) {
       .select('id')
       .eq('id', hostelId)
       .eq('status', 'approved')
+      .eq('is_listed', true)
       .maybeSingle();
     if (hostelError) return { error: `Unable to verify this listing: ${hostelError.message}` };
     if (!hostel) return { error: 'Only approved hostels can be saved.' };

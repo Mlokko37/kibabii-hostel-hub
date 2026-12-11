@@ -15,7 +15,7 @@ export default async function AlertsDashboard() {
 
   const [{ data: alerts, error: alertsError }, { data: hostels, error: hostelsError }] = await Promise.all([
     supabase.from('alerts').select('*').order('published_at', { ascending: false }),
-    supabase.from('hostels').select('id, name, address').eq('status', 'approved').order('name'),
+    supabase.from('hostels').select('id, name, address').eq('status', 'approved').eq('is_listed', true).order('name'),
   ]);
   if (alertsError) throw new Error(`Unable to load alerts: ${alertsError.message}`);
   if (hostelsError) throw new Error(`Unable to load approved hostels for alerts: ${hostelsError.message}`);

@@ -8,7 +8,7 @@ export default async function ReportPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   
-  const { data: hostels } = await supabase.from('hostels').select('id, name').eq('status', 'approved');
+  const { data: hostels } = await supabase.from('hostels').select('id, name').eq('status', 'approved').eq('is_listed', true);
 
   const { data: myReports } = user ? await supabase
     .from('reports')

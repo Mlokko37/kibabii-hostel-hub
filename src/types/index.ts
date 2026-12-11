@@ -3,6 +3,37 @@ export type CaretakerType = 'caretaker' | 'landlord';
 export type TenantType = 'lecturer' | 'other';
 export type AccountStatus = 'active' | 'pending_approval' | 'suspended' | 'deleted';
 export type HostelTenantType = 'student' | 'lecturer' | 'other';
+export type PaymentMethod =
+  | 'mobile_payment'
+  | 'pochi_la_biashara'
+  | 'paybill'
+  | 'till_number'
+  | 'bank_account'
+  | 'other';
+
+export type HostelServiceDetails = {
+  furnishing_level?: 'none' | 'partial' | 'full';
+  chair_material?: 'none' | 'plastic' | 'wooden' | 'metal';
+  tables?: ('cooking' | 'study')[];
+  bed_setup?: 'none' | 'bed_only' | 'with_mattress';
+  bed_sheets?: boolean;
+  blanket?: boolean;
+  curtains?: boolean;
+  pillows?: boolean;
+  furnished_room_photo_url?: string | null;
+  toilet_type?: 'shared' | 'private';
+  toilet_gender_separation?: 'shared' | 'separated';
+  bathroom_type?: 'shared' | 'private';
+  bathroom_gender_separation?: 'shared' | 'separated';
+  internet_type?: 'none' | 'free' | 'subscription';
+  electricity_payment?: 'included' | 'separate';
+};
+
+export type HostelPaymentDetails = {
+  cash_accepted: boolean;
+  methods: PaymentMethod[];
+  method_details: Partial<Record<PaymentMethod, string>>;
+};
 
 export type Profile = {
   id: string;
@@ -40,7 +71,12 @@ export type Hostel = {
   price_max: number;
   price_period: string;
   services: Record<string, boolean>;
+  service_details: HostelServiceDetails;
+  payment_details: HostelPaymentDetails;
   rules: string | null;
+  room_rules: string | null;
+  short_holiday_security_fee: number | null;
+  long_holiday_security_fee: number | null;
   condition: string | null;
   photos: string[];
   caretaker_name: string | null;
@@ -48,6 +84,7 @@ export type Hostel = {
   vacancy_status: 'available' | 'full';
   vacancy_count: number;
   status: 'pending' | 'approved' | 'rejected';
+  is_listed: boolean;
   contact_verified: boolean;
   last_updated: string;
   admin_safety_rating: number | null;

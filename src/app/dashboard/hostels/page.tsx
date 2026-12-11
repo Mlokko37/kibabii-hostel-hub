@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/utils';
 import { isHostelInfoStale } from '@/lib/hostels';
 import { HOSTEL_TENANT_TYPE_LABELS } from '@/lib/hostels';
 import ConfirmListingButton from './ConfirmListingButton';
+import HostelListingButton from './HostelListingButton';
 
 export default async function MyHostelsPage() {
   const supabase = await createClient();
@@ -25,7 +26,7 @@ export default async function MyHostelsPage() {
       <div className="mb-6 bg-[#edf6ff] px-5 py-6 sm:px-7">
         <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">For caretakers</p>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Bring your hostel to the right tenants.</h1>
-        <p className="mt-2 text-xs text-slate-600">Say whether you welcome students, lecturers, or other renters, and keep vacancies current.</p>
+        <p className="mt-2 text-xs text-slate-600">Say whether you welcome students, lecturers, or other tenants, and keep vacancies current.</p>
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_250px]">
         <section>
@@ -62,6 +63,7 @@ export default async function MyHostelsPage() {
             tenant_types: (keyof typeof HOSTEL_TENANT_TYPE_LABELS)[];
             last_updated: string;
             status: string;
+            is_listed: boolean;
             price_min: number;
             vacancy_count: number;
           }) => (
@@ -80,10 +82,12 @@ export default async function MyHostelsPage() {
                   )}
                 </div>
                 <span className={`rounded-full px-2 py-1 text-[9px] font-bold ${
+                  hostel.status === 'approved' && !hostel.is_listed ? 'bg-slate-100 text-slate-700' :
                   hostel.status === 'approved' ? 'bg-emerald-50 text-emerald-700' :
                   hostel.status === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
                 }`}>
-                  {hostel.status === 'pending' ? 'IN REVIEW' : hostel.status.toUpperCase()}
+                  {hostel.status === 'pending' ? 'IN REVIEW' :
+                    hostel.status === 'approved' && !hostel.is_listed ? 'UNLISTED' : hostel.status.toUpperCase()}
                 </span>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
@@ -99,6 +103,14 @@ export default async function MyHostelsPage() {
                   )}
                 </div>
               </div>
+              {hostel.status === 'approved' && (
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                  <p className="text-[10px] text-slate-500">
+                    {hostel.is_listed ? 'Visible in public hostel listings.' : 'Hidden from public hostel listings.'}
+                  </p>
+                  <HostelListingButton hostelId={hostel.id} isListed={hostel.is_listed} />
+                </div>
+              )}
             </article>
           )) : (
             <EmptyState icon={Building2} title="No hostels yet" description="Add your first hostel to start reaching students." />

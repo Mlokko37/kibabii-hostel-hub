@@ -27,7 +27,7 @@ async function HostelDirectory({
 }: BrowseHostelsProps & { excludedIds: string[]; savedIds: string[]; signedIn: boolean }) {
   const params = await searchParams;
   const supabase = await createClient();
-  let query = supabase.from('hostels').select('*').eq('status', 'approved');
+  let query = supabase.from('hostels').select('*').eq('status', 'approved').eq('is_listed', true);
 
   const name = firstParam(params.q);
   const area = firstParam(params.area);

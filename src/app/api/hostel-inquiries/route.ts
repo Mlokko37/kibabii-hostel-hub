@@ -49,14 +49,17 @@ export async function POST(request: NextRequest) {
   const adminClient = createAdminClient();
   const { data: hostel, error: hostelError } = await adminClient
     .from('hostels')
-    .select('id, name, owner_id, status')
+    .select('id, name, owner_id, status, is_listed')
     .eq('id', payload.hostelId)
     .maybeSingle();
   if (hostelError) {
     return NextResponse.json({ error: `Unable to load hostel: ${hostelError.message}` }, { status: 500 });
   }
-  if (!hostel || hostel.status !== 'approved') {
+  if (!hostel || hostel.status !== 'approved' || !hostel.is_listed) {
     return NextResponse.json({ error: 'This hostel is not available for inquiries.' }, { status: 404 });
+  }
+  if (user?.id === hostel.owner_id) {
+    return NextResponse.json({ error: 'You cannot send an inquiry to a hostel you own.' }, { status: 403 });
   }
 
   if (!user) {

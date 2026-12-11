@@ -5,6 +5,7 @@ import { Building2 } from '@/components/MaterialIcons';
 import EmptyState from '@/components/EmptyState';
 import { formatCurrency } from '@/lib/utils';
 import HostelRatingForm from './HostelRatingForm';
+import HostelListingButton from '@/app/dashboard/hostels/HostelListingButton';
 
 export default async function ApproveHostelsPage() {
   const supabase = await createClient();
@@ -45,6 +46,31 @@ export default async function ApproveHostelsPage() {
           ))}
         </div>
       ) : <EmptyState icon={Building2} title="No pending hostels" description="All listings have been reviewed." />}
+
+      <section className="mt-12">
+        <h2 className="mb-2 text-2xl font-bold">Manage approved listings</h2>
+        <p className="mb-6 text-sm text-gray-500">
+          Administrators can hide or restore any approved hostel, regardless of its owner.
+        </p>
+        {approvedHostels && approvedHostels.length > 0 ? (
+          <div className="space-y-3">
+            {approvedHostels.map((hostel) => (
+              <article key={hostel.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-5 shadow-sm">
+                <div>
+                  <h3 className="font-bold">{hostel.name}</h3>
+                  <p className="mt-1 text-sm text-gray-500">{hostel.address}</p>
+                  <p className="mt-2 text-xs text-gray-600">
+                    {hostel.is_listed ? 'Visible in public listings' : 'Hidden from public listings'}
+                  </p>
+                </div>
+                <HostelListingButton hostelId={hostel.id} isListed={hostel.is_listed} />
+              </article>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={Building2} title="No approved hostels" description="Approved listings will appear here." />
+        )}
+      </section>
 
       <section className="mt-12">
         <h2 className="mb-2 text-2xl font-bold">Rate approved hostels</h2>

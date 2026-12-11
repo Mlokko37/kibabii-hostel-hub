@@ -8,6 +8,24 @@ import { HOSTEL_TENANT_TYPE_LABELS } from '@/lib/hostels';
 import { getPublicFeaturedHostels } from '@/lib/featured-hostels';
 import InquiryForm from './InquiryForm';
 import SaveHostelButton from '@/app/browse-hostels/SaveHostelButton';
+import type { HostelPaymentDetails, HostelServiceDetails } from '@/types';
+
+const PAYMENT_METHOD_LABELS = {
+  mobile_payment: 'Mobile payment',
+  pochi_la_biashara: 'Pochi la Biashara',
+  paybill: 'Paybill',
+  till_number: 'Buy Goods and Services (Till)',
+  bank_account: 'Bank account',
+  other: 'Other payment method',
+} as const;
+
+const SERVICE_LABELS: Record<string, string> = {
+  water: 'Water',
+  security: 'Security',
+  padlocks: 'Room padlocks',
+  ceiling: 'Ceilings',
+  tiles: 'Tiled floors',
+};
 
 export default async function HostelDetails({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,6 +44,27 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
     throw new Error(`Unable to load hostel details: ${hostelError.message}`);
   }
   if (!hostel || hostel.status !== 'approved') notFound();
+
+  let viewerRole: string | null = null;
+  if (user) {
+    const { data: profile, error: profileError } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileError) throw new Error(`Unable to verify the current user's role: ${profileError.message}`);
+    viewerRole = profile?.role ?? null;
+  }
+
+  const isOwner = user?.id === hostel.owner_id;
+  if (!hostel.is_listed && !isOwner && viewerRole !== 'admin') notFound();
+  const showContactDetails = hostel.is_listed && !isOwner;
+  const serviceDetails = (hostel.service_details ?? {}) as HostelServiceDetails;
+  const paymentDetails = (hostel.payment_details ?? {
+    cash_accepted: true,
+    methods: [],
+    method_details: {},
+  }) as HostelPaymentDetails;
 
   if (!user) {
     const featuredHostels = await getPublicFeaturedHostels(supabase);
@@ -112,7 +151,9 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
 
         {isHostelInfoStale(hostel.last_updated) ? (
           <div role="status" className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-xs text-amber-900 sm:px-8">
-            This listing has not been confirmed in the last 30 days. Contact the caretaker to confirm prices and availability.
+            {isOwner
+              ? 'This listing has not been confirmed in the last 30 days. Update its details to keep prospective tenants informed.'
+              : 'This listing has not been confirmed in the last 30 days. Contact the caretaker to confirm prices and availability.'}
           </div>
         ) : (
           <p className="border-b border-slate-100 px-5 py-3 text-[10px] text-slate-500 sm:px-8">
@@ -127,15 +168,94 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
               <p className="mt-2 text-xs leading-5 text-slate-600">{hostel.condition || `${hostel.name} provides accommodation near Kibabii University.`}</p>
             </section>
             <section>
-              <h2 className="text-sm font-bold text-slate-900">What&apos;s included</h2>
+              <h2 className="text-sm font-bold text-slate-900">Services provided</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {Object.entries(hostel.services || {}).filter(([, enabled]) => enabled).map(([key]) => (
                   <span key={key} className="inline-flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5 text-[10px] font-medium capitalize text-slate-700">
-                    <CheckCircle2 size={12} className="text-emerald-600" /> {key.replaceAll('_', ' ')}
+                    <CheckCircle2 size={12} className="text-emerald-600" /> {SERVICE_LABELS[key] ?? key.replaceAll('_', ' ')}
                   </span>
                 ))}
                 {Object.values(hostel.services || {}).every(enabled => !enabled) && <p className="text-xs text-slate-500">Facilities have not been listed yet.</p>}
               </div>
+              <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2">
+                {serviceDetails.furnishing_level && (
+                  <div>
+                    <dt className="text-slate-500">Furnishing</dt>
+                    <dd className="font-medium text-slate-800">
+                      {serviceDetails.furnishing_level === 'full' ? 'Fully furnished' :
+                        serviceDetails.furnishing_level === 'partial' ? 'Some furniture provided' : 'No furniture provided'}
+                    </dd>
+                  </div>
+                )}
+                {serviceDetails.furnishing_level && serviceDetails.furnishing_level !== 'none' && (
+                  <div>
+                    <dt className="text-slate-500">Furniture provided</dt>
+                    <dd className="font-medium capitalize text-slate-800">
+                      {[
+                        serviceDetails.chair_material && serviceDetails.chair_material !== 'none'
+                          ? `${serviceDetails.chair_material} chair`
+                          : null,
+                        ...(serviceDetails.tables ?? []).map((table: string) => `${table} table`),
+                        serviceDetails.bed_setup === 'bed_only' ? 'bed frame' :
+                          serviceDetails.bed_setup === 'with_mattress' ? 'bed with mattress' : null,
+                        serviceDetails.bed_sheets ? 'bed sheets' : null,
+                        serviceDetails.blanket ? 'blanket' : null,
+                        serviceDetails.curtains ? 'curtains' : null,
+                        serviceDetails.pillows ? 'pillows' : null,
+                      ].filter(Boolean).join(', ') || 'Details not provided'}
+                    </dd>
+                  </div>
+                )}
+                {serviceDetails.toilet_type && (
+                  <div>
+                    <dt className="text-slate-500">Toilets</dt>
+                    <dd className="font-medium text-slate-800">
+                      {serviceDetails.toilet_type === 'private' ? 'Each room has its own toilet' : 'Shared toilets'}
+                      {hostel.gender_restriction === 'mixed' && serviceDetails.toilet_gender_separation
+                        ? serviceDetails.toilet_gender_separation === 'separated' ? ' · Separate facilities for girls and boys' : ' · Shared by all genders'
+                        : ''}
+                    </dd>
+                  </div>
+                )}
+                {serviceDetails.bathroom_type && (
+                  <div>
+                    <dt className="text-slate-500">Bathrooms</dt>
+                    <dd className="font-medium text-slate-800">
+                      {serviceDetails.bathroom_type === 'private' ? 'Each room has its own bathroom' : 'Shared bathrooms'}
+                      {hostel.gender_restriction === 'mixed' && serviceDetails.bathroom_gender_separation
+                        ? serviceDetails.bathroom_gender_separation === 'separated' ? ' · Separate facilities for girls and boys' : ' · Shared by all genders'
+                        : ''}
+                    </dd>
+                  </div>
+                )}
+                {serviceDetails.internet_type && (
+                  <div>
+                    <dt className="text-slate-500">Internet</dt>
+                    <dd className="font-medium text-slate-800">
+                      {serviceDetails.internet_type === 'free' ? 'Free internet' :
+                        serviceDetails.internet_type === 'subscription' ? 'Subscription required' : 'Not provided'}
+                    </dd>
+                  </div>
+                )}
+                {serviceDetails.electricity_payment && (
+                  <div>
+                    <dt className="text-slate-500">Electricity</dt>
+                    <dd className="font-medium text-slate-800">
+                      {serviceDetails.electricity_payment === 'included' ? 'Included in rent' : 'Paid separately from rent'}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {serviceDetails.furnishing_level === 'full' && serviceDetails.furnished_room_photo_url && (
+                <figure className="mt-4">
+                  <img
+                    src={serviceDetails.furnished_room_photo_url}
+                    alt={`${hostel.name} fully furnished room`}
+                    className="max-h-80 w-full rounded-lg object-cover"
+                  />
+                  <figcaption className="mt-1 text-[10px] text-slate-500">Photo of a fully furnished room</figcaption>
+                </figure>
+              )}
             </section>
             <section>
               <h2 className="text-sm font-bold text-slate-900">Before you move in</h2>
@@ -148,13 +268,29 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
                 </div>
                 <div className="flex justify-between gap-4 py-2.5"><dt className="text-slate-500">Monthly rent</dt><dd className="font-semibold text-slate-800">{formatCurrency(hostel.price_min)} – {formatCurrency(hostel.price_max)}</dd></div>
                 <div className="flex justify-between gap-4 py-2.5"><dt className="text-slate-500">Room availability</dt><dd className="font-semibold capitalize text-slate-800">{hostel.vacancy_status === 'available' ? `${hostel.vacancy_count} available` : 'Currently full'}</dd></div>
-                <div className="py-2.5"><dt className="text-slate-500">House rules</dt><dd className="mt-1 whitespace-pre-wrap text-slate-800">{hostel.rules || 'Confirm house rules with the caretaker.'}</dd></div>
+                <div className="flex justify-between gap-4 py-2.5"><dt className="text-slate-500">Short-holiday security fee</dt><dd className="font-semibold text-slate-800">{hostel.short_holiday_security_fee === null ? 'Not listed' : formatCurrency(hostel.short_holiday_security_fee)}</dd></div>
+                <div className="flex justify-between gap-4 py-2.5"><dt className="text-slate-500">Long-holiday security fee</dt><dd className="font-semibold text-slate-800">{hostel.long_holiday_security_fee === null ? 'Not listed' : formatCurrency(hostel.long_holiday_security_fee)}</dd></div>
+                <div className="py-2.5">
+                  <dt className="text-slate-500">Payment methods</dt>
+                  <dd className="mt-1 whitespace-pre-wrap text-slate-800">
+                    {paymentDetails.cash_accepted ? 'Cash accepted' : 'Cash not accepted'}
+                    {paymentDetails.methods.map((method: keyof typeof PAYMENT_METHOD_LABELS) => (
+                      <span key={method} className="mt-1 block">
+                        {PAYMENT_METHOD_LABELS[method as keyof typeof PAYMENT_METHOD_LABELS]}: {paymentDetails.method_details[method]}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+                <div className="py-2.5"><dt className="text-slate-500">Room rules</dt><dd className="mt-1 whitespace-pre-wrap text-slate-800">{hostel.room_rules || 'No room-specific rules listed.'}</dd></div>
+                <div className="py-2.5"><dt className="text-slate-500">Plot / rental rules and regulations</dt><dd className="mt-1 whitespace-pre-wrap text-slate-800">{hostel.rules || 'Confirm plot and rental rules with the caretaker.'}</dd></div>
               </dl>
             </section>
             <section>
               <h2 className="text-sm font-bold text-slate-900">Location &amp; getting there</h2>
               <p className="mt-2 flex items-center gap-2 text-xs text-slate-600"><MapPin size={14} className="text-blue-600" /> {hostel.address}</p>
-              <p className="mt-2 text-[10px] leading-4 text-slate-500">Contact the caretaker to confirm directions and arrange a viewing.</p>
+              <p className="mt-2 text-[10px] leading-4 text-slate-500">
+                {isOwner ? 'Confirm the location and directions are accurate for prospective tenants.' : 'Contact the caretaker to confirm directions and arrange a viewing.'}
+              </p>
             </section>
           </div>
           <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
@@ -165,11 +301,15 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
               <CheckCircle2 size={11} /> {hostel.vacancy_status === 'available' ? 'Vacancies available' : 'Currently full'}
             </p>
             <div className="my-4 border-t border-slate-100" />
-            <h2 className="text-xs font-bold text-slate-900">Speak directly with the caretaker</h2>
-            <p className="mt-1 text-[10px] leading-4 text-slate-500">Ask questions, confirm availability and arrange a viewing.</p>
-            {hostel.caretaker_name && <p className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-800"><User size={14} className="text-blue-600" /> {hostel.caretaker_name}</p>}
-            {hostel.caretaker_phone && <a href={`tel:${hostel.caretaker_phone}`} className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"><Phone size={14} /> Call caretaker</a>}
-            <InquiryForm hostelId={hostel.id} userEmail={user?.email ?? null} />
+            {showContactDetails && (
+              <>
+                <h2 className="text-xs font-bold text-slate-900">Speak directly with the caretaker</h2>
+                <p className="mt-1 text-[10px] leading-4 text-slate-500">Ask questions, confirm availability and arrange a viewing.</p>
+                {hostel.caretaker_name && <p className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-800"><User size={14} className="text-blue-600" /> {hostel.caretaker_name}</p>}
+                {hostel.caretaker_phone && <a href={`tel:${hostel.caretaker_phone}`} className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"><Phone size={14} /> Call caretaker</a>}
+                <InquiryForm hostelId={hostel.id} userEmail={user?.email ?? null} />
+              </>
+            )}
             <Link href="/browse-hostels" className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-blue-50 px-3 py-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"><ArrowLeft size={13} /> Browse other hostels</Link>
           </aside>
         </div>

@@ -53,7 +53,7 @@ export async function removeUserDocuments(paths: string[]): Promise<void> {
   if (error) throw new Error(`Unable to remove replaced profile files: ${error.message}`);
 }
 
-export async function uploadHostelPhoto(file: File, hostelId: string): Promise<string | null> {
+export async function uploadHostelPhoto(file: File, hostelId: string): Promise<string> {
   const supabase = createClient();
   const fileExt = file.name.split('.').pop();
   const fileName = `${hostelId}-${Date.now()}.${fileExt}`;
@@ -64,8 +64,7 @@ export async function uploadHostelPhoto(file: File, hostelId: string): Promise<s
     .upload(filePath, file);
 
   if (uploadError) {
-    console.error('Upload error:', uploadError);
-    return null;
+    throw new Error(`Unable to upload hostel photo: ${uploadError.message}`);
   }
 
   const { data } = supabase.storage

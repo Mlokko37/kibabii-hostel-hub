@@ -8,6 +8,7 @@ export async function getPublicFeaturedHostels(supabase: SupabaseClient) {
     .from('hostels')
     .select('*')
     .eq('status', 'approved')
+    .eq('is_listed', true)
     .eq('vacancy_status', 'available')
     .order('admin_rating', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })

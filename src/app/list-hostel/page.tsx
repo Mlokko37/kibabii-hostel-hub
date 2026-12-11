@@ -19,7 +19,7 @@ export default async function ListHostelPage() {
           Bring your hostel to the right tenants.
         </h1>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
-          Share clear details, say whether you accept students, lecturers, or other renters, and keep vacancies current.
+          Share clear details, say whether you accept students, lecturers, or other tenants, and keep vacancies current.
         </p>
       </header>
 
