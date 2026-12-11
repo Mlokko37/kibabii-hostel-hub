@@ -61,17 +61,22 @@ export default async function Navbar() {
       ? [{ href: '/dashboard/hostel-health', label: 'Hostel Health', icon: HeartPulse }]
       : []),
     ...(profile?.role === 'caretaker'
-      ? [{ href: '/dashboard/hostels', label: 'My Hostels', icon: PlusCircle }]
+      ? [
+          { href: '/dashboard/hostels', label: 'My Hostels', icon: PlusCircle },
+          { href: '/dashboard/tenants', label: 'My Tenants', icon: Users },
+        ]
       : []),
     ...(profile?.role === 'security'
       ? [
           { href: '/dashboard/security/users', label: 'Monitor Users', icon: Users },
+          { href: '/dashboard/tenants', label: 'Rental Tenants', icon: Users },
           { href: '/dashboard/reports', label: 'Reports', icon: ShieldAlert, tone: 'alert' as const },
         ]
       : []),
     ...(profile?.role === 'admin'
       ? [
           { href: '/dashboard/admin/health', label: 'System Health', icon: Activity },
+          { href: '/dashboard/tenants', label: 'Rental Tenants', icon: Users },
           { href: '/dashboard/admin', label: 'Admin', icon: Users },
         ]
       : []),

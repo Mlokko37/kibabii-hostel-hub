@@ -55,6 +55,7 @@ export default async function DashboardPage() {
     ],
     caretaker: [
       { title: 'My Hostels', desc: 'Add and manage your listings.', href: '/dashboard/hostels', icon: Building2, color: 'green' },
+      { title: 'My Tenants', desc: 'View tenants assigned to your hostels and manage assignments.', href: '/dashboard/tenants', icon: Users, color: 'blue' },
       { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
       { title: 'Hostel Health', desc: 'Record condition checks for your listings.', href: '/dashboard/hostel-health', icon: HeartPulse, color: 'green' },
     ],
@@ -62,11 +63,13 @@ export default async function DashboardPage() {
       { title: 'Security Alerts', desc: 'Publish alerts to all students.', href: '/dashboard/alerts', icon: ShieldAlert, color: 'red' },
       { title: 'Student Reports', desc: 'Review hazards & resolve issues.', href: '/dashboard/reports', icon: FileText, color: 'gray' },
       { title: 'Monitor Users', desc: 'View account roles and access status. User records are read-only.', href: '/dashboard/security/users', icon: Users, color: 'blue' },
+      { title: 'Rental Tenants', desc: 'View tenants assigned across hostel rentals.', href: '/dashboard/tenants', icon: Users, color: 'blue' },
       { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
     ],
     admin: [
       { title: 'Approve Hostels', desc: 'Review pending hostel listings.', href: '/dashboard/admin/hostels', icon: Building2, color: 'purple' },
       { title: 'Manage Users', desc: 'Change roles and verify users.', href: '/dashboard/admin/users', icon: Users, color: 'blue' },
+      { title: 'Rental Tenants', desc: 'View tenant assignments across all hostels.', href: '/dashboard/tenants', icon: Users, color: 'blue' },
       { title: 'System Health', desc: 'Monitor activity, errors and uptime.', href: '/dashboard/admin/health', icon: Activity, color: 'blue' },
       { title: 'System Settings', desc: 'Configure platform availability and monitoring.', href: '/dashboard/admin/settings', icon: Settings2, color: 'gray' },
       { title: 'Hostel Health', desc: 'Inspect hostel conditions and track follow-ups.', href: '/dashboard/hostel-health', icon: HeartPulse, color: 'green' },
