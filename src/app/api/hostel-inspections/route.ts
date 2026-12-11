@@ -49,13 +49,17 @@ export async function POST(request: NextRequest) {
   if (actorError) {
     return NextResponse.json({ error: `Unable to verify inspection access: ${actorError.message}` }, { status: 500 });
   }
-  if (actor?.account_status !== 'active' || (actor.role !== 'admin' && actor.role !== 'caretaker')) {
-    return NextResponse.json({ error: 'Only active administrators and caretakers can record inspections.' }, { status: 403 });
+  const allowedInspectionRoles = ['admin', 'security', 'student', 'tenant'];
+  if (actor?.account_status !== 'active' || !allowedInspectionRoles.includes(actor.role)) {
+    return NextResponse.json(
+      { error: 'Only active students, tenants, security officers, and administrators can record inspections.' },
+      { status: 403 },
+    );
   }
 
   const adminClient = createAdminClient();
   let hostelQuery = adminClient.from('hostels').select('id, owner_id').eq('id', body.hostelId);
-  if (actor.role === 'caretaker') hostelQuery = hostelQuery.eq('owner_id', user.id);
+  if (actor.role !== 'admin') hostelQuery = hostelQuery.eq('status', 'approved');
   const { data: hostel, error: hostelError } = await hostelQuery.maybeSingle();
   if (hostelError) {
     return NextResponse.json({ error: `Unable to verify hostel ownership: ${hostelError.message}` }, { status: 500 });

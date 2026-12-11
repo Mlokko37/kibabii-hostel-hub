@@ -54,7 +54,7 @@ export default async function HostelHealthPage() {
     redirect('/dashboard');
   }
   const canManageListings = profile.role === 'admin' || profile.role === 'caretaker';
-  const canRecordInspections = canManageListings;
+  const canRecordInspections = ['admin', 'security', 'student', 'tenant'].includes(profile.role);
 
   const adminClient = createAdminClient();
   let hostelsQuery = adminClient
@@ -232,7 +232,7 @@ export default async function HostelHealthPage() {
 
         {canRecordInspections
           ? <HostelInspectionForm hostels={hostelRows} />
-          : <section className="rounded-xl border border-slate-200 bg-white p-5"><h2 className="text-sm font-bold text-slate-900">Inspection checklist</h2><p className="mt-2 text-xs leading-5 text-slate-600">Inspections are recorded by administrators and hostel caretakers. This view is read-only.</p></section>}
+          : <section className="rounded-xl border border-slate-200 bg-white p-5"><h2 className="text-sm font-bold text-slate-900">Inspection checklist</h2><p className="mt-2 text-xs leading-5 text-slate-600">Active students, tenants, security officers, and administrators can submit inspections. This view is read-only for caretakers and landlords.</p></section>}
       </section>
 
       <p className="mt-5 flex items-start gap-2 text-[10px] leading-4 text-slate-500">
