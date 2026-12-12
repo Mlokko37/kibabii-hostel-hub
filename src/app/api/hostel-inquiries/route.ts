@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getPublicFeaturedHostels } from '@/lib/featured-hostels';
-import { sendProjectEmail } from '@/lib/email';
+import { EmailConfigurationError, sendProjectEmail } from '@/lib/email';
 
 export const runtime = 'nodejs';
 
@@ -181,8 +181,12 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Unable to send hostel inquiry:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unable to send inquiry email.' },
-      { status: 502 },
+      {
+        error: error instanceof EmailConfigurationError
+          ? 'Email inquiries are temporarily unavailable. Please contact the platform administrator.'
+          : 'Unable to send your inquiry right now. Please try again later.',
+      },
+      { status: error instanceof EmailConfigurationError ? 503 : 502 },
     );
   }
 

@@ -10,6 +10,7 @@ import HostelPaymentFields from '@/components/HostelPaymentFields';
 import HostelTenantTypesFields from '@/components/HostelTenantTypesFields';
 
 const EMPTY_SERVICE_DETAILS: HostelServiceDetails = {
+  water_sources: [],
   furnishing_level: 'none',
   chair_material: 'none',
   tables: [],
@@ -18,6 +19,7 @@ const EMPTY_SERVICE_DETAILS: HostelServiceDetails = {
   blanket: false,
   curtains: false,
   pillows: false,
+  wardrobe: false,
   furnished_room_photo_url: null,
   toilet_type: 'shared',
   toilet_gender_separation: 'shared',
@@ -78,6 +80,10 @@ export default function EditHostelForm({ hostel }: { hostel: Hostel }) {
     event.preventDefault();
     if (form.tenant_types.length === 0) {
       setFormError('Choose at least one group this hostel accepts.');
+      return;
+    }
+    if (form.services.water && (form.service_details.water_sources ?? []).length === 0) {
+      setFormError('Choose at least one water source or turn off the water service.');
       return;
     }
     if (!form.payment_details.cash_accepted && form.payment_details.methods.length === 0) {

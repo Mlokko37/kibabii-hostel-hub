@@ -27,6 +27,14 @@ type UserAccountAudit = {
   completed_at: string | null;
 };
 
+function getAuditWarning(message: string | null) {
+  if (!message) return null;
+  if (message.includes('GMAIL_USER') || message.includes('GMAIL_APP_PASSWORD')) {
+    return 'Approval email was not sent because outbound email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD on the server; the account is active and its in-app notice is available.';
+  }
+  return message;
+}
+
 export default async function UsersAdminPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -47,6 +55,13 @@ export default async function UsersAdminPage() {
   ]);
   if (usersError) throw new Error(`Unable to load users: ${usersError.message}`);
   if (auditError) throw new Error(`Unable to load user account audit history: ${auditError.message}`);
+
+  const actorIds = [...new Set((auditEntries ?? []).map((entry) => entry.actor_user_id))];
+  const { data: actors, error: actorsError } = actorIds.length > 0
+    ? await adminClient.from('users').select('id, full_name').in('id', actorIds)
+    : { data: [], error: null };
+  if (actorsError) throw new Error(`Unable to load administrator names: ${actorsError.message}`);
+  const actorNames = new Map((actors ?? []).map((actor) => [actor.id, actor.full_name]));
 
   return (
     <div className="max-w-6xl mx-auto p-6 py-10">
@@ -133,10 +148,12 @@ export default async function UsersAdminPage() {
                     <span className="block font-semibold capitalize">{entry.action}</span>
                     {entry.suspension_duration && <span className="block text-xs text-slate-500">Duration: {entry.suspension_duration}</span>}
                     <span className={`text-xs font-semibold ${entry.outcome === 'completed' ? 'text-emerald-700' : entry.outcome === 'failed' ? 'text-rose-700' : 'text-amber-700'}`}>{entry.outcome}</span>
-                    {entry.failure_message && <span className="mt-1 block text-xs text-rose-700">{entry.failure_message}</span>}
+                    {getAuditWarning(entry.failure_message) && <span className="mt-1 block text-xs text-rose-700">{getAuditWarning(entry.failure_message)}</span>}
                   </td>
                   <td className="max-w-sm whitespace-pre-wrap p-4 text-sm text-slate-700">{entry.reason}</td>
-                  <td className="break-all p-4 font-mono text-xs text-slate-500">{entry.actor_user_id}</td>
+                  <td className="p-4 text-sm text-slate-700">
+                    {actorNames.get(entry.actor_user_id) ?? 'Administrator account unavailable'}
+                  </td>
                   <td className="whitespace-nowrap p-4 text-xs text-slate-500">{formatDate(entry.created_at)}</td>
                 </tr>
               ))}

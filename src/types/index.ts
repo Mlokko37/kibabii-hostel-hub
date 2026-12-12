@@ -12,6 +12,7 @@ export type PaymentMethod =
   | 'other';
 
 export type HostelServiceDetails = {
+  water_sources?: ('tap' | 'borehole' | 'tank')[];
   furnishing_level?: 'none' | 'partial' | 'full';
   chair_material?: 'none' | 'plastic' | 'wooden' | 'metal';
   tables?: ('cooking' | 'study')[];
@@ -20,6 +21,7 @@ export type HostelServiceDetails = {
   blanket?: boolean;
   curtains?: boolean;
   pillows?: boolean;
+  wardrobe?: boolean;
   furnished_room_photo_url?: string | null;
   toilet_type?: 'shared' | 'private';
   toilet_gender_separation?: 'shared' | 'separated';

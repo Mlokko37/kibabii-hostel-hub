@@ -69,9 +69,13 @@ do not have a map marker.
    `20261208191300_add_identity_document_back_paths.sql`,
    `20261210010000_add_saved_hostels.sql`, and
    `20261210020000_add_alert_notification_logs.sql`, and
-   `20261210030000_add_account_subtypes.sql`, and
-   `20261210040000_account_approvals_and_timed_suspensions.sql`, before
-   deploying this version.
+   `20261210030000_add_account_subtypes.sql`,
+   `20261210040000_account_approvals_and_timed_suspensions.sql`,
+   `20261211010000_add_hostel_listing_visibility.sql`,
+   `20261211020000_add_hostel_rental_details.sql`,
+   `20261211100000_add_hostel_tenant_assignments.sql`, and
+   `20261212100000_admin_notifications_and_user_flags.sql`, before deploying
+   this version.
 5. After the role-protection migration is applied, bootstrap the first
    administrator by promoting a trusted account in the Supabase SQL editor.
    The migration intentionally downgrades privileged roles on new account
@@ -85,6 +89,12 @@ do not have a map marker.
 
 6. Start the development server with `npm run dev` and open
    `http://localhost:3000`.
+   To test from a phone on the same Wi-Fi, run
+   `npm run dev -- --hostname 0.0.0.0`, find the computer's IPv4 address with
+   `ipconfig`, and open `http://<computer-ip>:3000` on the phone. `localhost`
+   on the phone refers to the phone itself, not the development computer. Keep
+   this development server on a trusted network and allow it through Windows
+   Firewall only on a private network.
 
 The repository contains incremental migrations, not a complete initial schema
 or a full set of Row-Level Security policies. Verify the deployed Supabase
@@ -136,6 +146,14 @@ security boundary.
   registration approval, flags re-registrations matching deleted-account audit
   records, protects account status fields, and supports timed suspensions from
   one hour to 30 days.
+- `20261211010000_add_hostel_listing_visibility.sql` adds owner-controlled
+  listing visibility.
+- `20261211020000_add_hostel_rental_details.sql` adds structured rental,
+  payment, furnishing, and service details to hostel listings.
+- `20261211100000_add_hostel_tenant_assignments.sql` links tenant accounts to
+  caretaker-owned rentals.
+- `20261212100000_admin_notifications_and_user_flags.sql` adds admin-managed
+  user notices and user-case flags.
 
 ## Gmail setup
 
@@ -145,8 +163,10 @@ account, configured separately in the Supabase Dashboard under Authentication
 SMTP settings. Consumer Gmail has daily sending limits and is intended for a
 small pilot, not bulk campaigns.
 
-1. Enable IMAP in the Gmail account and use a Google App Password. Set these
-   server-side environment variables (never commit their values):
+1. Enable IMAP and two-step verification in the Gmail account, then create a
+   Google App Password. For local development, put these server-side values in
+   the ignored `.env.local` file; set them in the hosting provider's secret
+   environment for deployment. Never commit or share the values:
    - `GMAIL_USER=your-gmail-address@gmail.com`
    - `GMAIL_APP_PASSWORD` (the App Password; not the regular Gmail password)
    - `GMAIL_INBOUND_ADDRESS=your-gmail-address+hostelhub@gmail.com`
@@ -163,7 +183,12 @@ small pilot, not bulk campaigns.
    `/api/email/inbound/sync` with `Authorization: Bearer <EMAIL_SYNC_TOKEN>`.
    Store the token in the scheduler's protected environment, not in source
    control or a public script.
-5. Apply the email migration, deploy, and open **Dashboard → Admin → Email**.
+5. Apply the email migration, configure `GMAIL_USER` and
+   `GMAIL_APP_PASSWORD`, deploy, and open **Dashboard → Admin → Email**.
+   Hostel inquiry and account-approval emails also require those two settings.
+   If they are absent, inquiries show a safe administrator-contact message,
+   while account approval still succeeds and its in-app notice remains
+   available.
    The page contains the private inbound inbox and announcement form. Hostel
    detail pages let guests inquire about public featured hostels and signed-in
    users inquire about any approved hostel; messages go to the hostel owner's

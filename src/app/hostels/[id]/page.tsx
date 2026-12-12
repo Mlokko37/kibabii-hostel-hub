@@ -20,11 +20,12 @@ const PAYMENT_METHOD_LABELS = {
 } as const;
 
 const SERVICE_LABELS: Record<string, string> = {
-  water: 'Water',
+  water: 'Water supply',
   security: 'Security',
   padlocks: 'Room padlocks',
   ceiling: 'Ceilings',
   tiles: 'Tiled floors',
+  sink: 'Sink',
 };
 
 export default async function HostelDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -177,6 +178,16 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
                 ))}
                 {Object.values(hostel.services || {}).every(enabled => !enabled) && <p className="text-xs text-slate-500">Facilities have not been listed yet.</p>}
               </div>
+              {hostel.services?.water && (serviceDetails.water_sources ?? []).length > 0 && (
+                <p className="mt-2 text-xs text-slate-600">
+                  <span className="font-semibold">Water sources: </span>
+                  {serviceDetails.water_sources?.map((source) => ({
+                    tap: 'Tap water',
+                    borehole: 'Borehole water',
+                    tank: 'Tank water',
+                  }[source])).join(', ')}
+                </p>
+              )}
               <dl className="mt-4 grid gap-2 border-t border-slate-100 pt-3 text-xs sm:grid-cols-2">
                 {serviceDetails.furnishing_level && (
                   <div>
@@ -202,6 +213,7 @@ export default async function HostelDetails({ params }: { params: Promise<{ id: 
                         serviceDetails.blanket ? 'blanket' : null,
                         serviceDetails.curtains ? 'curtains' : null,
                         serviceDetails.pillows ? 'pillows' : null,
+                        serviceDetails.wardrobe ? 'wardrobe' : null,
                       ].filter(Boolean).join(', ') || 'Details not provided'}
                     </dd>
                   </div>

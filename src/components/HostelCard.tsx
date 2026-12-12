@@ -5,6 +5,30 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { HOSTEL_TENANT_TYPE_LABELS, isHostelInfoStale } from '@/lib/hostels';
 import SaveHostelButton from '@/app/browse-hostels/SaveHostelButton';
 
+const SERVICE_LABELS: Record<string, string> = {
+  water: 'Water supply',
+  security: 'Security',
+  padlocks: 'Room padlocks',
+  ceiling: 'Ceiling',
+  tiles: 'Tiled floors',
+  sink: 'Sink',
+};
+
+const WATER_SOURCE_LABELS: Record<string, string> = {
+  tap: 'Tap water',
+  borehole: 'Borehole water',
+  tank: 'Tank water',
+};
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  mobile_payment: 'Mobile payment',
+  pochi_la_biashara: 'Pochi la Biashara',
+  paybill: 'Paybill',
+  till_number: 'Till',
+  bank_account: 'Bank account',
+  other: 'Other payment',
+};
+
 export default function HostelCard({
   hostel,
   saved = false,
@@ -15,6 +39,25 @@ export default function HostelCard({
   signedIn?: boolean;
 }) {
   const photo = hostel.photos?.[0];
+  const details = hostel.service_details ?? {};
+  const detailedFeatures = [
+    hostel.services?.water
+      ? `Water: ${(details.water_sources ?? []).map((source) => WATER_SOURCE_LABELS[source] ?? source).join(', ') || 'source not specified'}`
+      : null,
+    hostel.services?.sink ? 'Sink' : null,
+    details.furnishing_level === 'full' ? 'Fully furnished' :
+      details.furnishing_level === 'partial' ? 'Some furniture' : null,
+    details.wardrobe ? 'Wardrobe' : null,
+    details.toilet_type === 'private' ? 'Private toilet' :
+      details.toilet_type === 'shared' ? 'Shared toilet' : null,
+    details.bathroom_type === 'private' ? 'Private bathroom' :
+      details.bathroom_type === 'shared' ? 'Shared bathroom' : null,
+    details.internet_type === 'free' ? 'Free internet' :
+      details.internet_type === 'subscription' ? 'Internet subscription' : null,
+    details.electricity_payment === 'separate' ? 'Electricity paid separately' : null,
+    hostel.payment_details?.cash_accepted === false ? 'Cash not accepted' : null,
+    ...(hostel.payment_details?.methods ?? []).map((method) => PAYMENT_METHOD_LABELS[method] ?? method),
+  ].filter((feature): feature is string => Boolean(feature));
   
   return (
     <article className="overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:border-blue-200 hover:shadow-md">
@@ -66,10 +109,20 @@ export default function HostelCard({
         </p>
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-slate-500">
           {Object.entries(hostel.services || {}).filter(([, enabled]) => enabled).slice(0, 3).map(([service]) => (
-            <span key={service}>{service.replaceAll('_', ' ')}</span>
+            <span key={service}>{SERVICE_LABELS[service] ?? service.replaceAll('_', ' ')}</span>
           ))}
           {Object.values(hostel.services || {}).every(enabled => !enabled) && <span>Verified student accommodation</span>}
         </div>
+        {detailedFeatures.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {detailedFeatures.slice(0, 8).map((feature) => (
+              <span key={feature} className="rounded-full bg-slate-50 px-2 py-1 text-[9px] text-slate-600">{feature}</span>
+            ))}
+            {detailedFeatures.length > 8 && (
+              <span className="rounded-full bg-slate-50 px-2 py-1 text-[9px] text-slate-500">More in details</span>
+            )}
+          </div>
+        )}
         <div className="mt-3 flex items-end justify-between border-t border-slate-100 pt-3">
           <div>
             <p className="text-[9px] text-slate-500">From</p>

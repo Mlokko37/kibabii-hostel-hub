@@ -4,11 +4,12 @@ import type { ChangeEvent } from 'react';
 import type { HostelServiceDetails, Hostel } from '@/types';
 
 const SERVICE_CHECKBOXES = [
-  { key: 'water', label: 'Water' },
+  { key: 'water', label: 'Water supply' },
   { key: 'security', label: 'Security' },
   { key: 'padlocks', label: 'Room padlocks' },
   { key: 'ceiling', label: 'Rooms have ceilings' },
   { key: 'tiles', label: 'Rooms have tiled floors' },
+  { key: 'sink', label: 'Sink provided' },
 ] as const;
 
 const PAYMENT_OPTIONS = [
@@ -66,6 +67,34 @@ export default function HostelServicesFields({
           ))}
         </div>
       </fieldset>
+
+      {services.water && (
+        <fieldset className="rounded-md border border-slate-100 p-3">
+          <legend className="px-1 text-[10px] font-semibold text-slate-700">Water sources available</legend>
+          <div className="flex flex-wrap gap-4">
+            {([
+              ['tap', 'Tap water'],
+              ['borehole', 'Borehole water'],
+              ['tank', 'Tank water'],
+            ] as const).map(([source, label]) => (
+              <label key={source} className="flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={(serviceDetails.water_sources ?? []).includes(source)}
+                  onChange={(event) => {
+                    const sources = serviceDetails.water_sources ?? [];
+                    updateDetails('water_sources', event.target.checked
+                      ? [...sources, source]
+                      : sources.filter((value) => value !== source));
+                  }}
+                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <fieldset className="rounded-md border border-slate-100 p-3">
         <legend className="px-1 text-[10px] font-semibold text-slate-700">Furnished rooms</legend>
@@ -139,6 +168,7 @@ export default function HostelServicesFields({
                   ['blanket', 'Blanket'],
                   ['curtains', 'Curtains'],
                   ['pillows', 'Pillows'],
+                  ['wardrobe', 'Wardrobe'],
                 ] as const).map(([key, label]) => (
                   <label key={key} className="flex items-center gap-1.5 text-xs text-slate-700">
                     <input

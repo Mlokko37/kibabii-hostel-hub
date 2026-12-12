@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { sendProjectEmail } from '@/lib/email';
+import { EmailConfigurationError, sendProjectEmail } from '@/lib/email';
 import type { UserRole } from '@/types';
 
 type AccountAction = 'approve' | 'suspend' | 'reactivate' | 'delete';
@@ -248,7 +248,10 @@ export async function POST(
             ].join('\n'),
           });
         } catch (emailError) {
-          const warning = `Account was approved, but the approval email could not be sent: ${errorMessage(emailError)}`;
+          console.error('Unable to send account approval email:', emailError);
+          const warning = emailError instanceof EmailConfigurationError
+            ? 'Account was approved, but outbound email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in the server environment; the in-app approval notice is available.'
+            : 'Account was approved, but the approval email could not be sent. Check the server email logs; the in-app approval notice is available.';
           cleanupWarning = cleanupWarning ? `${cleanupWarning} ${warning}` : warning;
         }
       } else {

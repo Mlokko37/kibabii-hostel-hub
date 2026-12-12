@@ -9,15 +9,12 @@ import SearchFilters from '@/components/SearchFilters';
 import { createClient } from '@/lib/supabase/server';
 import { getPublicFeaturedHostels } from '@/lib/featured-hostels';
 import { HOSTEL_SEARCH_AREAS } from '@/lib/hostel-search-areas';
+import { matchesHostelFilters, parseHostelSearchFilters } from '@/lib/hostel-search-filters';
 import type { Hostel } from '@/types';
 
 type BrowseHostelsProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-function firstParam(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
 
 async function HostelDirectory({
   searchParams,
@@ -29,18 +26,42 @@ async function HostelDirectory({
   const supabase = await createClient();
   let query = supabase.from('hostels').select('*').eq('status', 'approved').eq('is_listed', true);
 
-  const name = firstParam(params.q);
-  const area = firstParam(params.area);
-  const gender = firstParam(params.gender);
-  const maxPrice = firstParam(params.max);
-  const vacancy = firstParam(params.vacancy);
+  const filters = parseHostelSearchFilters(params);
 
-  if (name) query = query.ilike('name', `%${name}%`);
-  const searchArea = HOSTEL_SEARCH_AREAS.find((item) => item.value === area);
+  if (filters.search) query = query.ilike('name', `%${filters.search}%`);
+  const searchArea = HOSTEL_SEARCH_AREAS.find((item) => item.value === filters.area);
   if (searchArea) query = query.ilike('address', `%${searchArea.pattern}%`);
-  if (gender) query = query.eq('gender_restriction', gender);
-  if (maxPrice) query = query.lte('price_min', parseInt(maxPrice, 10));
-  if (vacancy === 'available') query = query.eq('vacancy_status', 'available');
+  if (filters.gender) query = query.eq('gender_restriction', filters.gender);
+  if (filters.maxPrice && Number.isFinite(Number(filters.maxPrice))) {
+    query = query.lte('price_min', Number(filters.maxPrice));
+  }
+  if (filters.vacancy === 'available') query = query.eq('vacancy_status', 'available');
+  if (filters.tenant) query = query.contains('tenant_types', [filters.tenant]);
+  for (const service of filters.services) query = query.eq(`services->>${service}`, 'true');
+  if (filters.waterSource) {
+    query = query
+      .eq('services->>water', 'true')
+      .contains('service_details', { water_sources: [filters.waterSource] });
+  }
+  if (filters.furnishing) query = query.eq('service_details->>furnishing_level', filters.furnishing);
+  if (filters.chair) query = query.eq('service_details->>chair_material', filters.chair);
+  if (filters.table) query = query.contains('service_details', { tables: [filters.table] });
+  if (filters.bed) query = query.eq('service_details->>bed_setup', filters.bed);
+  for (const furniture of filters.furniture) {
+    query = query.eq(`service_details->>${furniture}`, 'true');
+  }
+  if (filters.toilet) query = query.eq('service_details->>toilet_type', filters.toilet);
+  if (filters.toiletSeparation) query = query.eq('service_details->>toilet_gender_separation', filters.toiletSeparation);
+  if (filters.bathroom) query = query.eq('service_details->>bathroom_type', filters.bathroom);
+  if (filters.bathroomSeparation) query = query.eq('service_details->>bathroom_gender_separation', filters.bathroomSeparation);
+  if (filters.internet) query = query.eq('service_details->>internet_type', filters.internet);
+  if (filters.electricity) query = query.eq('service_details->>electricity_payment', filters.electricity);
+  if (filters.cash) query = query.eq('payment_details->>cash_accepted', filters.cash === 'accepted' ? 'true' : 'false');
+  if (filters.paymentMethod) query = query.contains('payment_details', { methods: [filters.paymentMethod] });
+  if (filters.shortHolidayFee === 'listed') query = query.not('short_holiday_security_fee', 'is', null);
+  if (filters.shortHolidayFee === 'none') query = query.is('short_holiday_security_fee', null);
+  if (filters.longHolidayFee === 'listed') query = query.not('long_holiday_security_fee', 'is', null);
+  if (filters.longHolidayFee === 'none') query = query.is('long_holiday_security_fee', null);
   if (excludedIds.length > 0) query = query.not('id', 'in', `(${excludedIds.join(',')})`);
 
   const { data, error } = await query.order('created_at', { ascending: false });
@@ -82,21 +103,8 @@ async function FeaturedHostelDirectory({
   signedIn,
 }: BrowseHostelsProps & { hostels: Hostel[]; savedIds: string[]; signedIn: boolean }) {
   const params = await searchParams;
-  const name = firstParam(params.q)?.toLocaleLowerCase();
-  const area = firstParam(params.area);
-  const gender = firstParam(params.gender);
-  const maxPrice = Number.parseInt(firstParam(params.max) ?? '', 10);
-  const vacancy = firstParam(params.vacancy);
-  const searchArea = HOSTEL_SEARCH_AREAS.find((item) => item.value === area);
-
-  const filteredHostels = hostels.filter((hostel) => {
-    if (name && !hostel.name.toLocaleLowerCase().includes(name)) return false;
-    if (searchArea && !hostel.address.toLocaleLowerCase().includes(searchArea.pattern.toLocaleLowerCase())) return false;
-    if (gender && hostel.gender_restriction !== gender) return false;
-    if (Number.isFinite(maxPrice) && hostel.price_min > maxPrice) return false;
-    if (vacancy === 'available' && hostel.vacancy_status !== 'available') return false;
-    return true;
-  });
+  const filters = parseHostelSearchFilters(params);
+  const filteredHostels = hostels.filter((hostel) => matchesHostelFilters(hostel, filters));
 
   if (filteredHostels.length === 0) {
     return (

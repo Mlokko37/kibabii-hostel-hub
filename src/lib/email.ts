@@ -1,12 +1,19 @@
 import 'server-only';
 import nodemailer, { type SendMailOptions } from 'nodemailer';
 
+export class EmailConfigurationError extends Error {
+  constructor() {
+    super('Email requires GMAIL_USER and GMAIL_APP_PASSWORD environment variables.');
+    this.name = 'EmailConfigurationError';
+  }
+}
+
 function getGmailConfig() {
   const user = process.env.GMAIL_USER;
   const password = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '');
 
   if (!user || !password) {
-    throw new Error('Email requires GMAIL_USER and GMAIL_APP_PASSWORD environment variables.');
+    throw new EmailConfigurationError();
   }
 
   return { user, password };
