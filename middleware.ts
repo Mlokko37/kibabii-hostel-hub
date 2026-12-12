@@ -97,6 +97,25 @@ export async function middleware(request: NextRequest) {
       url.search = ''
       return NextResponse.redirect(url)
     }
+
+    const isPendingProfileEdit = request.nextUrl.pathname === '/dashboard/profile'
+    if (
+      account?.account_status === 'pending_approval' &&
+      request.nextUrl.pathname !== '/account-pending' &&
+      !isPendingProfileEdit
+    ) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/account-pending'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+
+    if (request.nextUrl.pathname === '/account-pending' && account?.account_status !== 'pending_approval') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/dashboard'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
   }
 
   const pathname = request.nextUrl.pathname;

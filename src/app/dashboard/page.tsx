@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Building2, ShieldAlert, FileText, Users, ArrowRight, Activity, Settings2, HeartPulse, UserRound, Bookmark } from '@/components/MaterialIcons';
+import { Building2, ShieldAlert, FileText, Users, ArrowRight, Activity, Settings2, HeartPulse, UserRound, Bookmark, Inbox } from '@/components/MaterialIcons';
 import { getAccountTypeLabel } from '@/lib/account-type';
 
 export default async function DashboardPage() {
@@ -64,11 +64,13 @@ export default async function DashboardPage() {
       { title: 'Student Reports', desc: 'Review hazards & resolve issues.', href: '/dashboard/reports', icon: FileText, color: 'gray' },
       { title: 'Monitor Users', desc: 'View account roles and access status. User records are read-only.', href: '/dashboard/security/users', icon: Users, color: 'blue' },
       { title: 'Rental Tenants', desc: 'View tenants assigned across hostel rentals.', href: '/dashboard/tenants', icon: Users, color: 'blue' },
+      { title: 'Notification Oversight', desc: 'Review pending registrations, user cases, and published notices. Read-only.', href: '/dashboard/admin/notifications', icon: Inbox, color: 'blue' },
       { title: 'Saved Hostels', desc: 'Compare places you are considering.', href: '/dashboard/saved-hostels', icon: Bookmark, color: 'blue' },
     ],
     admin: [
       { title: 'Approve Hostels', desc: 'Review pending hostel listings.', href: '/dashboard/admin/hostels', icon: Building2, color: 'purple' },
       { title: 'Manage Users', desc: 'Change roles and verify users.', href: '/dashboard/admin/users', icon: Users, color: 'blue' },
+      { title: 'Notifications & Approvals', desc: 'Approve role registrations, track user flags, and publish notices.', href: '/dashboard/admin/notifications', icon: Inbox, color: 'blue' },
       { title: 'Rental Tenants', desc: 'View tenant assignments across all hostels.', href: '/dashboard/tenants', icon: Users, color: 'blue' },
       { title: 'System Health', desc: 'Monitor activity, errors and uptime.', href: '/dashboard/admin/health', icon: Activity, color: 'blue' },
       { title: 'System Settings', desc: 'Configure platform availability and monitoring.', href: '/dashboard/admin/settings', icon: Settings2, color: 'gray' },

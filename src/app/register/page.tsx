@@ -114,7 +114,7 @@ export default function RegisterPage() {
     if (!data.session) {
       setNotice(
         role === 'caretaker' || role === 'security'
-          ? 'Your registration was created. Verify your email; an administrator must approve your account before you can access the system.'
+          ? 'Your registration was created. Verify your email; an administrator must approve your account before you can access the system. We will email you when a decision is made.'
           : 'Your account was created. Verify your email, then sign in and complete your required profile details and document uploads.',
       )
       setLoading(false)

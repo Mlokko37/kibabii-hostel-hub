@@ -12,6 +12,7 @@ import {
   Activity,
   UserRound,
   Menu,
+  Inbox,
   type MaterialIconComponent,
 } from '@/components/MaterialIcons';
 import { redirect } from 'next/navigation';
@@ -58,6 +59,9 @@ export default async function Navbar() {
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/profile', label: 'My Profile', icon: UserRound, profileImage: true },
     ...(profile?.account_status === 'active'
+      ? [{ href: '/dashboard/notifications', label: 'My Notifications', icon: Inbox }]
+      : []),
+    ...(profile?.account_status === 'active'
       ? [{ href: '/dashboard/hostel-health', label: 'Hostel Health', icon: HeartPulse }]
       : []),
     ...(profile?.role === 'caretaker'
@@ -70,6 +74,7 @@ export default async function Navbar() {
       ? [
           { href: '/dashboard/security/users', label: 'Monitor Users', icon: Users },
           { href: '/dashboard/tenants', label: 'Rental Tenants', icon: Users },
+          { href: '/dashboard/admin/notifications', label: 'Notification Oversight', icon: Inbox },
           { href: '/dashboard/reports', label: 'Reports', icon: ShieldAlert, tone: 'alert' as const },
         ]
       : []),
@@ -77,6 +82,7 @@ export default async function Navbar() {
       ? [
           { href: '/dashboard/admin/health', label: 'System Health', icon: Activity },
           { href: '/dashboard/tenants', label: 'Rental Tenants', icon: Users },
+          { href: '/dashboard/admin/notifications', label: 'Notifications & Approvals', icon: Inbox },
           { href: '/dashboard/admin', label: 'Admin', icon: Users },
         ]
       : []),

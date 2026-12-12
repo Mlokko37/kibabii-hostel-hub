@@ -24,10 +24,10 @@ export default async function AccountPendingPage() {
         : <Clock3 className="mx-auto text-amber-600" size={40} />}
       <h1 className="mt-5 text-2xl font-bold text-slate-900">Administrator approval required</h1>
       <p className="mt-3 text-sm leading-6 text-slate-600">
-        Your account has been created, but access is pending an administrator&apos;s review. You can sign in again after it has been approved.
+        Your account has been created, but access is pending an administrator&apos;s review. We&apos;ll email you when a decision is made; you can sign in after approval using the password you chose during registration.
       </p>
       <p className="mt-4 text-sm leading-6 text-slate-600">
-        You may still complete your profile and upload the required identity documents while approval is pending.
+        You may still complete your profile and upload the required identity documents while approval is pending. Passwords are never sent by email.
       </p>
       <Link href="/dashboard/profile" className="mt-5 inline-flex rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
         Complete my profile

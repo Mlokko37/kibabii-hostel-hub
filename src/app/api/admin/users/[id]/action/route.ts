@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { sendProjectEmail } from '@/lib/email';
 import type { UserRole } from '@/types';
 
 type AccountAction = 'approve' | 'suspend' | 'reactivate' | 'delete';
@@ -220,6 +221,40 @@ export async function POST(
         .update({ account_status: 'active', suspended_until: null, registration_review_required: false })
         .eq('id', targetId);
       if (approvalError) throw new Error(`Unable to approve account: ${approvalError.message}`);
+
+      const { error: notificationError } = await adminClient.from('admin_notifications').insert({
+        recipient_user_id: targetId,
+        created_by: user.id,
+        category: 'account_update',
+        title: 'Your account has been approved',
+        message: 'Your account is now active. Sign in using the email address and password you chose during registration. If you have forgotten your password, use the Forgot password option on the sign-in page.',
+      });
+      if (notificationError) {
+        cleanupWarning = `Account was approved, but the in-app approval notice could not be created: ${notificationError.message}`;
+      }
+
+      if (authTarget.email) {
+        try {
+          await sendProjectEmail({
+            to: authTarget.email,
+            subject: 'Your Kibabii Hostel Hub account has been approved',
+            text: [
+              `Hello ${targetProfile.full_name},`,
+              '',
+              'Your Kibabii Hostel Hub account has been approved and is now active.',
+              'Sign in using the email address and password you chose during registration. If you have forgotten your password, use the Forgot password option on the sign-in page.',
+              '',
+              'For your security, we will never send your password by email.',
+            ].join('\n'),
+          });
+        } catch (emailError) {
+          const warning = `Account was approved, but the approval email could not be sent: ${errorMessage(emailError)}`;
+          cleanupWarning = cleanupWarning ? `${cleanupWarning} ${warning}` : warning;
+        }
+      } else {
+        const warning = 'Account was approved, but no email address was available for the approval message.';
+        cleanupWarning = cleanupWarning ? `${cleanupWarning} ${warning}` : warning;
+      }
     } else {
       const { error: profileError } = await adminClient
         .from('users')

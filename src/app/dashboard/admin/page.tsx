@@ -52,6 +52,11 @@ export default async function AdminDashboard() {
           <h2 className="mb-1 flex items-center justify-between text-base font-bold text-slate-900">Manage users <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" /></h2>
           <p className="text-sm leading-5 text-slate-600">Manage roles, account access, and review account action history.</p>
         </Link>
+        <Link href="/dashboard/admin/notifications" className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-md sm:p-6">
+          <Inbox className="mb-3 text-blue-600" size={23} />
+          <h2 className="mb-1 flex items-center justify-between text-base font-bold text-slate-900">Notifications &amp; approvals <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" /></h2>
+          <p className="text-sm leading-5 text-slate-600">Approve caretaker and security accounts, flag cases, and publish user notices.</p>
+        </Link>
         <Link href="/dashboard/admin/health" className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:shadow-md sm:p-6">
           <Activity className="mb-3 text-blue-600" size={23} />
           <h2 className="mb-1 flex items-center justify-between text-base font-bold text-slate-900">System health <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-600" /></h2>
